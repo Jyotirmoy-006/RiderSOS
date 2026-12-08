@@ -27,6 +27,8 @@ api inject "$SCN"
 wait $REC
 api countdown 15
 api cancel
+# the recording is cut by a timeout: drop a last line that may be incomplete
+sed -i '$ d' "$OUT/frames.jsonl"
 echo "frames: $(wc -l < "$OUT/frames.jsonl")"
 curl -sS "$URL/lab.json" -o "$OUT/lab.json"
 sleep 12   # let the black box finish
