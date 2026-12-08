@@ -95,7 +95,8 @@ static const char *ctype_of(const char *name)
     if (!strcmp(d, ".json")) return "application/json";
     if (!strcmp(d, ".png")) return "image/png";
     if (!strcmp(d, ".svg")) return "image/svg+xml";
-    if (!strcmp(d, ".csv") || !strcmp(d, ".sha256")) return "text/plain; charset=utf-8";
+    if (!strcmp(d, ".csv") || !strcmp(d, ".sha256") || !strcmp(d, ".txt")) return "text/plain; charset=utf-8";
+    if (!strcmp(d, ".woff2")) return "font/woff2";
     return "application/octet-stream";
 }
 

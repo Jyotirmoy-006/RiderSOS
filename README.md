@@ -10,10 +10,9 @@ RiderSOS is the crash-call unit those bikes are missing. It detects a two-wheele
 
 ![Live console: the ride scene is drawn from what the unit measures](docs/img/live.png)
 
-The Live tab draws the ride from the unit's own estimates: lean angle from turn physics, the road's curve from that lean (1/R = g·tan(lean)/v²), the bike's fall side from learned axes, GNSS track on the map. Nothing in the picture is scripted on the browser side.
+The Live tab is a 3D replay (three.js) of what the unit measures, on a night-time proving ground: speed from GNSS, lean from the unit's turn-physics estimate, the path integrated with yaw rate = g·tan(lean)/v, suspension kicked by measured impacts, the bike dropped on the side the unit worked out, the rider separated and sliding, sparks while the bike slides, hazard lights and an SOS countdown. Nothing in the picture is scripted by the browser; with no sensor data the bike stands still.
 
 ![Hard cornering, lean from turn physics](docs/img/riding.png)
-
 ## Why it is different
 
 | | Phone crash detection (iPhone, Pixel) | OEM eCall on premium bikes | Helmet / clip-on sensors | **RiderSOS** |
@@ -27,7 +26,7 @@ The Live tab draws the ride from the unit's own estimates: lean angle from turn 
 The three claims behind the product, each shown in the demo:
 
 1. **It knows a crash from a pothole.** The detector uses the physics of a leaning bike: in a corner the measured force stays on the bike's own axis, so a bike leaning 50° in a turn still reads "upright", and a bike on the ground reads about 90°. A crash needs a trigger (impact, free fall, fast roll or sustained tilt) and an outcome (bike down after motion settles), and GNSS speed separates a crash from a parked bike falling over. See [docs/DETECTION.md](docs/DETECTION.md).
-2. **Its timing does not depend on what else is running.** The crash path (`imud` → `crashd` → `sosd`) runs at fixed QNX priorities, pinned to its own CPU. The same detector code running as an ordinary round-robin task next to a 100%-load infotainment stack is about 15x slower at p99 on the same machine.
+2. **Its timing does not depend on what else is running.** The crash path (`imud` → `crashd` → `sosd`) runs at fixed QNX priorities, pinned to its own CPU (CPU 3). The same detector code running as an ordinary round-robin task next to a 100%-load infotainment stack is about 15x slower at p99 on the same machine.
 3. **It survives its own failures.** `kill -9` any process in the chain and `watchd` restarts it. `crashd` re-learns the mounting from the last 4 s of samples in shared memory, and `sosd` continues a running countdown from shared memory, so the alert is not lost.
 
 ## What runs where
@@ -135,7 +134,7 @@ This is a working prototype, not a certified safety product. Crash detection has
 
 ## License
 
-MIT, see [LICENSE](LICENSE).
+MIT, see [LICENSE](LICENSE). Third-party files in `web/`: three.js r170 (MIT, `web/THREE-LICENSE.txt`) and the Barlow Condensed font (SIL Open Font License, `web/BARLOW-OFL.txt`).
 
 ## Sources
 

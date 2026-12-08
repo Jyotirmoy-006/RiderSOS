@@ -4,8 +4,8 @@
 
 | Process | Priority | Job | If it dies |
 |---|---|---|---|
-| `watchd` | FIFO 62 (+ stall monitor thread at 63, pinned to CPU 0) | creates shared state, starts everything at its own priority, restarts dead or hung processes, measures "back in service" time | it is the root; start.sh restarts it |
-| `crashd` | FIFO 60, pinned to CPU 0 | detector; 1 kHz timer pulse + "samples arrived" pulse from imud; writes verdicts to the mailbox and pulses sosd at prio 60 | restarted; replays the last 4 s from the ring to re-learn the mount, so there is no blind spot |
+| `watchd` | FIFO 62 (+ stall monitor thread at 63, pinned to CPU 3) | creates shared state, starts everything at its own priority, restarts dead or hung processes, measures "back in service" time | it is the root; start.sh restarts it |
+| `crashd` | FIFO 60, pinned to CPU 3 | detector; 1 kHz timer pulse + "samples arrived" pulse from imud; writes verdicts to the mailbox and pulses sosd at prio 60 | restarted; replays the last 4 s from the ring to re-learn the mount, so there is no blind spot |
 | `sosd` | FIFO 55 (alert thread), 30 (black box), resource manager `/dev/sos` | countdown → dispatch → follow-ups, cancel / resolve / manual SOS, SHA-256 black box | restarted; state is in shared memory, so a countdown continues; a verdict that arrived while it was down is read from the mailbox |
 | `imud` | FIFO 50 | sensor link (TCP in the prototype, SPI in the product), stamps every sample with `ClockCycles()`, downlink to the phone (state, SMS requests) | restarted; phone reconnects |
 | `webd` | FIFO 20 | console, SSE telemetry, demo controls (scenarios, load, fault injection) | restarted; browser reconnects |
