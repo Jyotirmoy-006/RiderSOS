@@ -1,0 +1,11 @@
+build/
+__pycache__/
+*.pyc
+*.o
+.vscode/
+android/.gradle/
+android/build/
+android/app/build/
+android/local.properties
+.kotlin/
+*.rsl
