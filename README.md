@@ -6,6 +6,8 @@ Cars in the EU must call 112 by themselves after a serious crash (eCall). Phones
 
 RiderSOS is the crash-call unit those bikes are missing. It detects a two-wheeler crash, gives the rider a short window to cancel, then sends the rider's location, crash type and medical notes to emergency contacts, and keeps a tamper-evident black box of the crash. It runs on QNX because the alert chain must keep its timing and keep working when everything else on the bike's computer is overloaded or crashing.
 
+**Live demo (recorded session from the QNX unit, replayed in the browser): https://ridersos.vercel.app**
+
 ![Live console during a detected crash](docs/img/live.png)
 
 ## Why it is different

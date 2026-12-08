@@ -1,0 +1,500 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<script>window.RIDERSOS_DEMO = 1;</script>
+<title>RiderSOS - crash-call unit console</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 108 108'%3E%3Cpath fill='%23E5383B' d='M54,16 L84,27 L84,52 C84,72 71,86 54,93 C37,86 24,72 24,52 L24,27 Z'/%3E%3Cpath fill='%23fff' d='M48,34h12v14h14v12h-14v14h-12v-14h-14v-12h14z'/%3E%3C/svg%3E">
+<style>
+:root{--bg:#0b0e13;--panel:#131821;--panel2:#0f131a;--line:#232a36;--text:#e8eaed;--dim:#8d96a3;--red:#e5383b;--green:#2ec27e;--amber:#f5c211;--blue:#62a0ea;--orange:#ff8c1a;--mono:ui-monospace,SFMono-Regular,Consolas,monospace}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--text);font:14px/1.4 system-ui,-apple-system,Segoe UI,Roboto,sans-serif}
+header{display:flex;align-items:center;gap:14px;padding:12px 20px;border-bottom:1px solid var(--line);background:#0d1117}
+header .logo{width:30px;height:30px}
+header h1{font-size:18px;margin:0;font-weight:700;letter-spacing:.2px}
+header .sub{color:var(--dim);font-size:12px}
+header .sp{flex:1}
+.pill{padding:3px 10px;border-radius:99px;font-size:12px;border:1px solid var(--line);color:var(--dim);white-space:nowrap}
+.pill.ok{color:var(--green);border-color:#1f5d42}.pill.bad{color:var(--red);border-color:#6b2225}
+nav{display:flex;gap:4px;padding:8px 20px 0;border-bottom:1px solid var(--line)}
+nav button{background:none;border:0;color:var(--dim);padding:9px 14px;font:inherit;font-weight:600;cursor:pointer;border-bottom:2px solid transparent}
+nav button.on{color:var(--text);border-color:var(--red)}
+main{padding:16px 20px 30px}
+.tab{display:none}.tab.on{display:block}
+.grid{display:grid;gap:14px}
+.g-live{grid-template-columns:1.35fr 1fr}
+.g3{grid-template-columns:repeat(3,1fr)}.g2{grid-template-columns:1fr 1fr}
+@media(max-width:1100px){.g-live,.g3,.g2{grid-template-columns:1fr}}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:14px 16px;min-width:0}
+.panel h2{font-size:12px;text-transform:uppercase;letter-spacing:1.2px;color:var(--dim);margin:0 0 10px;font-weight:700}
+.state{border-radius:12px;padding:18px 20px;border:1px solid var(--line);background:var(--panel2);transition:background .3s}
+.state .big{font-size:34px;font-weight:800;letter-spacing:.5px}
+.state .head{font-size:16px;margin-top:4px}
+.state .meta{color:var(--dim);margin-top:8px;font-size:13px}
+.state.armed .big{color:var(--green)}.state.obs .big{color:var(--amber)}
+.state.cd{background:#3a0d0f;border-color:#8a2427}.state.cd .big{color:#fff}
+.state.disp{background:#5c0f12;border-color:#c9302c;animation:pulse 1s infinite}.state.disp .big{color:#fff}
+.state.res .big{color:var(--blue)}.state.notice .big{color:var(--orange)}.state.off .big{color:var(--dim)}
+@keyframes pulse{50%{background:#7a1418}}
+.cdbar{height:8px;border-radius:4px;background:#2a1012;margin-top:12px;overflow:hidden;display:none}
+.cdbar i{display:block;height:100%;background:var(--red);width:100%;transition:width .1s linear}
+.kv{display:grid;grid-template-columns:auto 1fr;gap:4px 14px;font-size:13px}
+.kv b{color:var(--dim);font-weight:500}
+.mono{font-family:var(--mono)}
+.big-num{font-size:30px;font-weight:800;font-family:var(--mono)}
+.unit{color:var(--dim);font-size:13px;margin-left:4px}
+.metric{display:flex;flex-direction:column;gap:2px}
+.metric .lbl{color:var(--dim);font-size:12px}
+.row{display:flex;gap:18px;flex-wrap:wrap;align-items:flex-end}
+canvas{width:100%;display:block}
+.btns{display:flex;flex-wrap:wrap;gap:8px}
+.btn{background:#1d2430;border:1px solid var(--line);color:var(--text);padding:8px 12px;border-radius:8px;font:inherit;font-weight:600;cursor:pointer}
+.btn:hover{border-color:#3b4556}.btn.red{background:#5c1517;border-color:#8a2427}.btn.green{background:#14402c;border-color:#1f5d42}
+.btn.amber{background:#3d330c;border-color:#6b5a14}
+.btn:disabled{opacity:.45;cursor:default}
+.ev{font-family:var(--mono);font-size:12px;max-height:300px;overflow:auto}
+.ev div{padding:2px 0;border-bottom:1px solid #1a2029;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ev .l1{color:var(--green)}.ev .l2{color:var(--amber)}.ev .l3{color:#ff6b6e}
+.ev .src{color:var(--dim);display:inline-block;width:56px}
+table{width:100%;border-collapse:collapse;font-size:13px}
+th{text-align:left;color:var(--dim);font-weight:600;font-size:12px;padding:6px 8px;border-bottom:1px solid var(--line)}
+td{padding:6px 8px;border-bottom:1px solid #1a2029;vertical-align:top}
+tr.sel td{background:#1a2130}
+tr.click{cursor:pointer}tr.click:hover td{background:#171d27}
+.tag{display:inline-block;padding:1px 8px;border-radius:99px;font-size:11px;font-weight:700}
+.t-crash{background:#5c1517;color:#ffb3b4}.t-tip{background:#4a300c;color:#ffc98a}.t-ok{background:#14402c;color:#9be8c1}
+.t-blue{background:#16304f;color:#a8cdf7}.t-dim{background:#222934;color:#aab2bf}
+.bar{height:10px;border-radius:5px;background:#202734;overflow:hidden}
+.bar i{display:block;height:100%}
+.vs{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.vs .side{border:1px solid var(--line);border-radius:10px;padding:12px;background:var(--panel2)}
+.vs .side.good{border-color:#1f5d42}.vs .side.bad{border-color:#6b2225}
+.note{color:var(--dim);font-size:12px;margin-top:8px}
+.proc{display:grid;grid-template-columns:repeat(6,1fr);gap:8px}
+.proc>div{border:1px solid var(--line);border-radius:8px;padding:8px;background:var(--panel2);font-size:12px}
+.proc .n{font-weight:700;font-size:13px}
+.proc .dead{border-color:#8a2427;background:#2a0f11}
+.msg{white-space:pre-wrap;font-family:var(--mono);font-size:12px;background:var(--panel2);border:1px solid var(--line);border-radius:8px;padding:10px;max-height:150px;overflow:auto}
+a{color:var(--blue)}
+.big-ok{font-size:44px;font-weight:800}
+select{background:#1d2430;color:var(--text);border:1px solid var(--line);border-radius:8px;padding:7px;font:inherit}
+.bike{width:100%;height:150px}
+</style>
+</head>
+<body>
+<header>
+  <svg class="logo" viewBox="0 0 108 108"><path fill="#E5383B" d="M54,16 L84,27 L84,52 C84,72 71,86 54,93 C37,86 24,72 24,52 L24,27 Z"/><path fill="#fff" d="M48,34h12v14h14v12h-14v14h-12v-14h-14v-12h14z"/></svg>
+  <div><h1>RiderSOS</h1><div class="sub">Two-wheeler crash-call unit &middot; QNX OS 8.0</div></div>
+  <div class="sp"></div>
+  <span class="pill" id="p-link">sensors offline</span>
+  <span class="pill" id="p-gps">GNSS -</span>
+  <span class="pill" id="p-rt">real-time -</span>
+  <span class="pill" id="p-up">-</span>
+</header>
+<div id="demo-banner" style="display:none;background:#3d330c;color:#ffe08a;padding:8px 20px;font-size:13px;border-bottom:1px solid #6b5a14">Recorded session from the RiderSOS unit running on QNX OS 8.0 (QEMU). Buttons are disabled here; run the unit yourself: <a href="https://github.com/Jyotirmoy-006/RiderSOS">github.com/Jyotirmoy-006/RiderSOS</a></div>
+<nav>
+  <button data-t="live" class="on">Live ride</button>
+  <button data-t="proof">Real-time proof</button>
+  <button data-t="inc">Incidents &amp; black box</button>
+  <button data-t="lab">Crash Lab</button>
+</nav>
+<main>
+<!-- ============================================================ LIVE -->
+<section class="tab on" id="t-live">
+ <div class="grid g-live">
+  <div class="grid">
+   <div class="state off" id="state">
+     <div class="big" id="st-big">OFFLINE</div>
+     <div class="head" id="st-head">Waiting for the unit ...</div>
+     <div class="cdbar" id="cdbar"><i id="cdfill"></i></div>
+     <div class="meta" id="st-meta"></div>
+     <div class="btns" style="margin-top:12px" id="st-btns"></div>
+   </div>
+   <div class="panel">
+     <h2>Motion (what the unit feels)</h2>
+     <canvas id="chart" height="190"></canvas>
+     <div class="row" style="margin-top:8px">
+       <div class="metric"><span class="lbl">acceleration</span><span><span class="big-num" id="m-a">-</span><span class="unit">g</span></span></div>
+       <div class="metric"><span class="lbl">tilt vs. riding</span><span><span class="big-num" id="m-tilt">-</span><span class="unit">deg</span></span></div>
+       <div class="metric"><span class="lbl">speed (GNSS)</span><span><span class="big-num" id="m-kmh">-</span><span class="unit">km/h</span></span></div>
+       <div class="metric"><span class="lbl">detector</span><span class="big-num" style="font-size:20px" id="m-det">-</span></div>
+       <div class="metric"><span class="lbl">peak (10 s)</span><span><span class="big-num" style="font-size:20px" id="m-peak">-</span><span class="unit">g</span></span></div>
+     </div>
+     <div class="note">Tilt is measured against the learned riding position. Cornering keeps it near 0&deg; (the force stays on the bike's own axis); a bike on the ground reads ~90&deg;.</div>
+   </div>
+  </div>
+  <div class="grid">
+   <div class="panel">
+     <h2>Rider</h2>
+     <div class="kv">
+       <b>name</b><span id="r-name">-</span>
+       <b>blood</b><span id="r-blood">-</span>
+       <b>contacts</b><span id="r-contacts" class="mono">-</span>
+       <b>sensor head</b><span id="r-dev">-</span>
+       <b>location</b><span id="r-loc">-</span>
+     </div>
+   </div>
+   <div class="panel">
+     <h2>Try it - play a ride into the unit</h2>
+     <div class="btns" id="scn"></div>
+     <div class="btns" style="margin-top:10px">
+       <button class="btn red" onclick="cmd('sos')">Manual SOS</button>
+       <button class="btn green" onclick="cmd('cancel')">Rider OK (cancel)</button>
+       <button class="btn" onclick="cmd('resolve')">Desk: close incident</button>
+       <button class="btn" onclick="cmd('stop')">Stop scenario</button>
+       <select id="cd" onchange="cmd('countdown '+this.value)"><option value="10">10 s window</option><option value="15" selected>15 s window</option><option value="20">20 s window</option><option value="30">30 s window</option></select>
+     </div>
+     <div class="note">Scenarios stream through the same TCP sensor link the phone uses; the unit cannot tell them apart.</div>
+   </div>
+   <div class="panel">
+     <h2>Message to emergency contacts</h2>
+     <div class="msg" id="out">No message yet.</div>
+     <div class="note" id="out-st"></div>
+   </div>
+   <div class="panel">
+     <h2>Unit log</h2>
+     <div class="ev" id="ev"></div>
+   </div>
+  </div>
+ </div>
+</section>
+
+<!-- ============================================================ PROOF -->
+<section class="tab" id="t-proof">
+ <div class="grid">
+  <div class="panel">
+   <h2>Same detector, same machine - only the scheduling differs</h2>
+   <div class="vs">
+     <div class="side good">
+       <div style="font-weight:700">RiderSOS crash path <span class="tag t-ok">QNX SCHED_FIFO 60, pinned CPU 0</span></div>
+       <div class="row" style="margin-top:8px">
+         <div class="metric"><span class="lbl">sample &rarr; verdict p99</span><span><span class="big-num" id="v-p99">-</span><span class="unit">&micro;s</span></span></div>
+         <div class="metric"><span class="lbl">worst</span><span><span class="big-num" id="v-max">-</span><span class="unit">&micro;s</span></span></div>
+         <div class="metric"><span class="lbl">deadline misses caused in QNX</span><span class="big-num" id="v-miss">-</span></div>
+         <div class="metric"><span class="lbl">samples lost</span><span class="big-num" id="v-lost">-</span></div>
+       </div>
+       <canvas id="hist-rt" height="90" style="margin-top:8px"></canvas>
+     </div>
+     <div class="side bad">
+       <div style="font-weight:700">Same code as an ordinary app <span class="tag t-crash">round robin 12, shares CPU with infotainment</span></div>
+       <div class="row" style="margin-top:8px">
+         <div class="metric"><span class="lbl">sample &rarr; verdict p99</span><span><span class="big-num" id="s-p99">-</span><span class="unit">&micro;s</span></span></div>
+         <div class="metric"><span class="lbl">worst</span><span><span class="big-num" id="s-max">-</span><span class="unit">&micro;s</span></span></div>
+         <div class="metric"><span class="lbl">samples lost</span><span class="big-num" id="s-lost">-</span></div>
+       </div>
+       <canvas id="hist-sh" height="90" style="margin-top:8px"></canvas>
+     </div>
+   </div>
+   <div class="note" id="stall-note"></div>
+   <div class="note">"sample &rarr; verdict" is measured on every sample with ClockCycles(): from the moment imud receives it to the moment crashd has judged it. The shadow never raises alerts; it only shows what the identical code does without real-time priority.</div>
+  </div>
+  <div class="grid g2">
+   <div class="panel">
+    <h2>Noisy neighbour: infotainment &amp; navigation</h2>
+    <div class="row">
+      <div class="metric"><span class="lbl">CPU demand on every core</span><span><span class="big-num" id="i-load">0</span><span class="unit">%</span></span></div>
+      <div class="metric"><span class="lbl">map frames / s</span><span class="big-num" id="i-fps">-</span></div>
+    </div>
+    <div class="btns" style="margin-top:10px">
+      <button class="btn" onclick="cmd('load 0')">Idle</button>
+      <button class="btn amber" onclick="cmd('load 60')">60% load</button>
+      <button class="btn red" onclick="cmd('load 100')">100% load, all cores</button>
+      <button class="btn red" onclick="cmd('crash infod')">Crash infotainment</button>
+      <button class="btn red" onclick="cmd('hang infod')">Freeze infotainment</button>
+    </div>
+   </div>
+   <div class="panel">
+    <h2>Kill the safety chain (it comes back)</h2>
+    <div class="btns">
+      <button class="btn red" onclick="cmd('kill crashd')">kill -9 crashd</button>
+      <button class="btn red" onclick="cmd('kill sosd')">kill -9 sosd</button>
+      <button class="btn red" onclick="cmd('kill imud')">kill -9 imud</button>
+      <button class="btn" onclick="cmd('reset stats')">Reset timing stats</button>
+    </div>
+    <div class="note">watchd (prio 62) restarts a dead process and reports how long until its first heartbeat. crashd re-learns the mount from the last 4 s in shared memory; sosd continues a running countdown from shared memory.</div>
+   </div>
+  </div>
+  <div class="panel">
+    <h2>Processes</h2>
+    <div class="proc" id="procs"></div>
+  </div>
+  <div class="grid g3">
+    <div class="panel"><h2>Alert hand-off</h2>
+      <div class="row"><div class="metric"><span class="lbl">verdict &rarr; sosd (pulse at prio 60)</span><span><span class="big-num" id="h-last">-</span><span class="unit">&micro;s</span></span></div>
+      <div class="metric"><span class="lbl">worst</span><span><span class="big-num" id="h-max">-</span><span class="unit">&micro;s</span></span></div></div></div>
+    <div class="panel"><h2>Timer</h2>
+      <div class="row"><div class="metric"><span class="lbl">1 kHz wake-up lateness, worst</span><span><span class="big-num" id="t-jit">-</span><span class="unit">&micro;s</span></span></div>
+      <div class="metric"><span class="lbl">worst tick</span><span><span class="big-num" id="t-tick">-</span><span class="unit">&micro;s</span></span></div></div></div>
+    <div class="panel"><h2>Sensor link</h2>
+      <div class="row"><div class="metric"><span class="lbl">rate</span><span><span class="big-num" id="l-hz">-</span><span class="unit">Hz</span></span></div>
+      <div class="metric"><span class="lbl">longest packet gap (1 s)</span><span><span class="big-num" id="l-gap">-</span><span class="unit">ms</span></span></div></div>
+      <div class="note">Wi-Fi/USB gaps belong to the prototype's phone link; the product unit reads its IMU over SPI.</div></div>
+  </div>
+ </div>
+</section>
+
+<!-- ============================================================ INCIDENTS -->
+<section class="tab" id="t-inc">
+ <div class="grid">
+  <div class="panel">
+   <h2>Incidents</h2>
+   <table><thead><tr><th>#</th><th>time</th><th>verdict</th><th>what</th><th>speed</th><th>peak</th><th>severity</th><th>outcome</th><th>detect</th><th>black box (SHA-256)</th></tr></thead>
+   <tbody id="inc-rows"><tr><td colspan="10" style="color:var(--dim)">No incidents yet. Play a crash scenario from the Live tab.</td></tr></tbody></table>
+  </div>
+  <div class="panel">
+   <h2>Black box - 10 s before and after the trigger</h2>
+   <div id="bb-title" class="note">Select an incident.</div>
+   <canvas id="bb" height="260"></canvas>
+   <div class="note">Each record is hashed with SHA-256 and the hash is chained to the previous incident, so a record cannot be edited after the fact without breaking the chain - evidence for insurers and investigators.</div>
+  </div>
+ </div>
+</section>
+
+<!-- ============================================================ LAB -->
+<section class="tab" id="t-lab">
+ <div class="grid">
+  <div class="panel">
+   <h2>Crash Lab - randomised rides through the shipped detector, on this QNX target</h2>
+   <div class="btns">
+     <button class="btn" onclick="cmd('lab 50')">Run 50 per scenario</button>
+     <button class="btn" onclick="cmd('lab 200')">Run 200 per scenario</button>
+     <button class="btn" onclick="cmd('lab 1000')">Run 1000 per scenario</button>
+     <span class="pill" id="lab-st">-</span>
+   </div>
+   <div class="row" style="margin-top:14px" id="lab-sum"></div>
+   <table style="margin-top:12px"><thead><tr><th>scenario</th><th>expected</th><th>runs</th><th>correct</th><th></th><th>alerts</th><th>time to verdict</th></tr></thead><tbody id="lab-rows"></tbody></table>
+   <div class="note">Each run draws a new seed: speed, lean, impact strength, sensor mounting orientation (any), sample rate (100-400 Hz with jitter), accelerometer range (8 g / 16 g clipping), noise and GNSS lag. These are physics-model scenarios, not field crashes; recorded real rides (.rsl from the app) replay through the same unit with <span class="mono">ridesim -f</span>. "Phone falls off its mount" is reported for information: it rings the countdown (the rider cancels); the production unit is bolted to the frame.</div>
+  </div>
+ </div>
+</section>
+</main>
+
+<script>
+const $ = id => document.getElementById(id);
+// Demo mode (public site): replays a session recorded from the real QNX unit; controls are disabled.
+const DEMO = !!window.RIDERSOS_DEMO || new URLSearchParams(location.search).has('demo');
+const API_INC = DEMO ? 'demo/' : '/api/incident/';
+const ST = ['ARMED','CHECKING','CRASH DETECTED','HELP DISPATCHED','RESOLVED','BIKE DOWN (PARKED)','OFFLINE'];
+const STC = ['armed','obs','cd','disp','res','notice','off'];
+const DET = ['calibrating','riding','checking','DOWN'];
+const KIND = ['manual SOS','slide-out (lowside)','thrown (highside)','collision','hit while stopped','parked tip-over','road shock','device drop','unclear'];
+const OUT = ['open','cancelled by rider','help dispatched','resolved','notice only'];
+const SCN = [['lowside','Slide-out crash','red'],['highside','Highside','red'],['collision','Collision','red'],['rearend','Rear-ended at light','red'],['slowfall','Low-speed fall','red'],['nogps','Crash in tunnel (no GNSS)','red'],
+             ['pothole','Pothole','green'],['bump','Speed bump','green'],['hardbrake','Emergency stop','green'],['corners','Hard cornering','green'],['rough','Gravel road','green'],['drop','Phone dropped','green'],['tipover','Parked tip-over','amber'],['ride','Normal ride','']];
+let F = null, last = 0, series = [], selInc = null, labLoaded = 0, wasLab = 0;
+
+const tabQ = new URLSearchParams(location.search).get('tab');
+document.querySelectorAll('nav button').forEach(b => b.onclick = () => {
+  document.querySelectorAll('nav button').forEach(x => x.classList.toggle('on', x === b));
+  document.querySelectorAll('.tab').forEach(t => t.classList.toggle('on', t.id === 't-' + b.dataset.t));
+  if (b.dataset.t === 'lab') loadLab();
+  resize();
+});
+$('scn').innerHTML = SCN.map(s => `<button class="btn ${s[2]}" onclick="cmd('inject ${s[0]}')">${s[1]}</button>`).join('');
+
+async function cmd(c) {
+  try {
+    const r = await fetch('/api/cmd', {method: 'POST', body: c});
+    if (!r.ok) toast((await r.text()) || r.status);
+  } catch (e) { toast('unit not reachable'); }
+}
+function toast(m) { const e = $('ev'); e.insertAdjacentHTML('afterbegin', `<div class="l3"><span class="src">console</span> ${esc(m)}</div>`); }
+function esc(s) { return String(s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c])); }
+function fmt(v, d = 0) { return (v === undefined || v === null || isNaN(v)) ? '-' : Number(v).toFixed(d); }
+function hhmmss(t) { return new Date(t * 1000).toLocaleTimeString(); }
+
+async function demoPlay() {
+  const txt = await (await fetch('demo/frames.jsonl')).text();
+  const frames = txt.split('\n').filter(l => l.trim()).map(l => JSON.parse(l));
+  let i = 0;
+  setInterval(() => {
+    if (i >= frames.length) { i = 0; series = []; $('ev').innerHTML = ''; incKey = ''; }
+    F = frames[i++]; last = Date.now(); onFrame(F);
+  }, 100);
+}
+function connect() {
+  if (DEMO) { demoPlay(); return; }
+  const es = new EventSource('/events');
+  let nf = 0;
+  const shot = new URLSearchParams(location.search).get('shot');   // ?shot=N: N frames, then stop (for screenshots)
+  es.onmessage = e => { F = JSON.parse(e.data); last = Date.now(); onFrame(F); if (shot && ++nf >= +shot) { es.close(); es.onerror = null; } };
+  es.onerror = () => { es.close(); setTimeout(connect, 1500); };
+}
+connect();
+setInterval(() => { if (!new URLSearchParams(location.search).get('shot') && Date.now() - last > 2500) { $('st-big').textContent = 'UNIT NOT REACHABLE'; $('state').className = 'state off'; } }, 1000);
+
+function onFrame(f) {
+  // header pills
+  const L = f.link;
+  pill('p-link', L.c ? `${L.src === 2 ? 'scenario' : 'phone'} ${fmt(L.hz)} Hz` : 'sensors offline', L.c);
+  pill('p-gps', f.gps.fix ? `GNSS ±${fmt(f.gps.acc)} m` : 'GNSS no fix', f.gps.fix);
+  pill('p-rt', `crash path p99 ${fmt(f.det.p99)} µs`, f.det.run && f.det.p99 < 1000);
+  $('p-up').textContent = 'up ' + Math.floor(f.up / 60) + ' min';
+
+  // state
+  const s = f.sos, el = $('state');
+  el.className = 'state ' + (STC[s.st] || 'off');
+  $('st-big').textContent = s.st === 2 ? `CRASH DETECTED - ${Math.ceil(s.rem)} s` : ST[s.st];
+  $('st-head').textContent = s.head;
+  $('cdbar').style.display = s.st === 2 ? 'block' : 'none';
+  $('cdfill').style.width = (s.st === 2 ? 100 * s.rem / s.cd : 0) + '%';
+  const inc = f.inc[0];
+  $('st-meta').textContent = (s.st >= 2 && s.st <= 5 && inc) ?
+    `incident #${inc.id} · ${KIND[inc.k] || ''} · severity ${inc.sev}/100 · judged ${fmt(inc.td)} µs after the deciding sample arrived · sosd notified in ${fmt(inc.ts)} µs` : '';
+  const btns = s.st === 2 ? `<button class="btn green" onclick="cmd('cancel')">Rider OK - cancel</button><button class="btn red" onclick="cmd('sos')">Send help now</button>`
+             : s.st === 3 ? `<button class="btn" onclick="cmd('resolve')">Desk: help arrived, close</button><button class="btn green" onclick="cmd('cancel')">Rider reports OK</button>` : '';
+  if ($('st-btns').dataset.k !== String(s.st)) { $('st-btns').innerHTML = btns; $('st-btns').dataset.k = s.st; }
+  $('cd').value = String(s.cd);
+
+  // live metrics
+  const d = f.det;
+  $('m-a').textContent = fmt(d.a, 2); $('m-tilt').textContent = fmt(d.tilt); $('m-kmh').textContent = fmt(f.gps.fix ? f.gps.kmh : d.kmh);
+  $('m-det').textContent = d.run ? DET[d.st] : 'stopped'; $('m-peak').textContent = fmt(d.peak, 1);
+  series.push({a: Math.max(f.amax || 0, d.a), tilt: d.tilt, st: d.st, sos: s.st});
+  if (series.length > 300) series.shift();
+  drawChart();
+
+  // rider
+  $('r-name').textContent = L.rider || '-'; $('r-blood').textContent = L.blood || '-';
+  $('r-contacts').textContent = L.contacts || 'none set (phone app)';
+  $('r-dev').textContent = L.c ? L.dev : 'not connected';
+  $('r-loc').innerHTML = f.gps.fix ? `<a target="_blank" href="https://maps.google.com/?q=${f.gps.lat},${f.gps.lon}">${fmt(f.gps.lat, 5)}, ${fmt(f.gps.lon, 5)}</a> ±${fmt(f.gps.acc)} m` : 'no fix';
+  $('out').textContent = s.oseq ? s.otext : 'No message yet.';
+  $('out-st').textContent = s.oseq ? `message #${s.oseq} → ${s.oto || '(no contacts set)'} · ${s.odel === s.oseq ? `sent by the rider's phone to ${s.osent} contact(s)` : 'waiting for the phone (modem) to confirm'}` : '';
+
+  // events
+  if (f.ev.length) {
+    const box = $('ev');
+    for (const e of f.ev) box.insertAdjacentHTML('afterbegin', `<div class="l${e.l}" title="${esc(e.m)}"><span class="src">${esc(e.src)}</span> ${hhmmss(e.t)} ${esc(e.m)}</div>`);
+    while (box.children.length > 150) box.lastChild.remove();
+  }
+
+  // proof tab
+  const h = f.sh;
+  $('v-p99').textContent = fmt(d.p99); $('v-max').textContent = fmt(d.max); $('v-miss').textContent = d.miss; $('v-lost').textContent = d.lost;
+  $('s-p99').textContent = fmt(h.p99); $('s-max').textContent = fmt(h.max); $('s-lost').textContent = h.lost;
+  $('stall-note').innerHTML = f.stall.n ? `<b style="color:#f5c211">Host stalls: ${f.stall.n}</b> times the whole virtual machine was frozen by QEMU/WSL/Windows (worst ${fmt(f.stall.worst, 1)} ms), seen by a priority-63 monitor that could not run either. ${d.hmiss} late ticks and ${d.hdel} delayed samples overlap those stalls and are counted separately - they are not QNX scheduling and do not occur on real hardware.` : 'No host (hypervisor) stalls since the last reset.';
+  hist('hist-rt', d, '#2ec27e'); hist('hist-sh', h, '#e5383b');
+  $('i-load').textContent = f.info.load; $('i-fps').textContent = fmt(f.info.fps);
+  $('h-last').textContent = fmt(s.last); $('h-max').textContent = fmt(s.smax);
+  $('t-jit').textContent = fmt(d.jit, 1); $('t-tick').textContent = fmt(d.tmax, 1);
+  $('l-hz').textContent = fmt(L.hz); $('l-gap').textContent = fmt(L.gap, 1);
+  $('procs').innerHTML = f.proc.map(p => `<div class="${p.al ? '' : 'dead'}"><div class="n">${p.n}</div>pid ${p.pid}<br>restarts ${p.rs}${p.rs ? `<br>back in ${fmt(p.ms, 1)} ms` : ''}</div>`).join('');
+
+  // incidents
+  incRows(f.inc);
+  // lab
+  $('lab-st').textContent = f.lab ? 'running on the target ...' : 'idle';
+  if (wasLab && !f.lab) loadLab();
+  wasLab = f.lab;
+}
+
+function pill(id, text, ok) { const e = $(id); e.textContent = text; e.className = 'pill ' + (ok ? 'ok' : 'bad'); }
+
+// latency summary bars: p50 / p99 / max on a log scale up to 100 ms
+function hist(id, d, color) {
+  const c = $(id), x = c.getContext('2d'), W = c.width, H = c.height;
+  x.clearRect(0, 0, W, H);
+  const lg = v => Math.log10(Math.max(v, 1)) / 5 * (W - 70);
+  const rows = [['p50', d.p50], ['p99', d.p99], ['p99.9', d.p999], ['worst', d.max]];
+  x.font = '12px system-ui'; x.textBaseline = 'middle';
+  rows.forEach((r, i) => {
+    const y = 10 + i * 20;
+    x.fillStyle = '#8d96a3'; x.fillText(r[0], 0, y);
+    x.fillStyle = '#202734'; x.fillRect(46, y - 6, W - 116, 12);
+    x.fillStyle = color; x.fillRect(46, y - 6, Math.max(2, lg(r[1])), 12);
+    x.fillStyle = '#e8eaed'; x.fillText(r[1] >= 1000 ? (r[1] / 1000).toFixed(1) + ' ms' : Math.round(r[1]) + ' µs', W - 62, y);
+  });
+  x.fillStyle = '#5b6573'; x.font = '10px system-ui';
+  ['1µs', '10µs', '100µs', '1ms', '10ms', '100ms'].forEach((t, i) => x.fillText(t, 46 + i / 5 * (W - 70) - 8, H - 4));
+}
+
+function drawChart() {
+  const c = $('chart'), x = c.getContext('2d'), W = c.width, H = c.height;
+  x.clearRect(0, 0, W, H);
+  const n = series.length, dx = W / 300;
+  // background bands for states
+  series.forEach((p, i) => { if (p.sos === 2 || p.sos === 3) { x.fillStyle = 'rgba(229,56,59,.18)'; x.fillRect(i * dx, 0, dx + 1, H); } else if (p.st === 2) { x.fillStyle = 'rgba(245,194,17,.12)'; x.fillRect(i * dx, 0, dx + 1, H); } });
+  x.strokeStyle = '#232a36'; x.lineWidth = 1; x.font = '10px system-ui'; x.fillStyle = '#5b6573';
+  for (const g of [1, 4, 8]) { const y = H - g / 12 * (H - 10); x.beginPath(); x.moveTo(0, y); x.lineTo(W, y); x.stroke(); x.fillText(g + ' g', 2, y - 2); }
+  const y90 = H - 90 / 180 * (H - 10);
+  x.setLineDash([4, 4]); x.strokeStyle = '#3b3220'; x.beginPath(); x.moveTo(0, y90); x.lineTo(W, y90); x.stroke(); x.setLineDash([]);
+  x.fillStyle = '#7a6a3a'; x.fillText('90° (bike down)', W - 90, y90 - 2);
+  line(series.map(p => Math.min(p.a, 12) / 12), '#e8eaed', 1.6);
+  line(series.map(p => Math.min(p.tilt, 180) / 180), '#f5c211', 1.6);
+  x.fillStyle = '#e8eaed'; x.fillText('|a| (g)', W - 90, 12); x.fillStyle = '#f5c211'; x.fillText('tilt', W - 40, 12);
+  function line(v, col, w) { x.strokeStyle = col; x.lineWidth = w; x.beginPath(); v.forEach((t, i) => { const px = i * dx, py = H - t * (H - 10); i ? x.lineTo(px, py) : x.moveTo(px, py); }); x.stroke(); }
+}
+
+let incKey = '';
+function incRows(list) {
+  const key = list.map(i => i.id + ':' + i.out + ':' + i.hash).join(',');
+  if (key === incKey) return;
+  incKey = key;
+  if (!list.length) return;
+  $('inc-rows').innerHTML = list.map(i => {
+    const tag = i.v === 1 ? '<span class="tag t-crash">CRASH</span>' : i.v === 2 ? '<span class="tag t-tip">TIP-OVER</span>' : '<span class="tag t-dim">-</span>';
+    const oc = ['t-dim', 't-ok', 't-crash', 't-blue', 't-tip'][i.out] || 't-dim';
+    return `<tr class="click ${selInc === i.file ? 'sel' : ''}" onclick="showBox('${esc(i.file)}',${i.id})"><td>${i.id}</td><td>${hhmmss(i.tw)}</td><td>${tag}</td><td>${esc(i.why)}</td><td>${fmt(i.kmh)} km/h</td><td>${fmt(i.g, 1)} g</td><td>${i.sev}</td><td><span class="tag ${oc}">${OUT[i.out] || ''}</span></td><td class="mono">${fmt(i.td)} µs</td><td class="mono">${i.file ? `<a href="${API_INC}${esc(i.file)}.csv" target="_blank">${esc(i.hash)}…</a>` : 'writing …'}</td></tr>`;
+  }).join('');
+}
+
+async function showBox(file, id) {
+  if (!file) return;
+  selInc = file; incKey = '';
+  $('bb-title').textContent = 'loading ' + file + ' ...';
+  const t = await (await fetch(API_INC + file + '.csv')).text();
+  const rows = [], gps = [], meta = [];
+  let trig = 0;
+  for (const l of t.split('\n')) {
+    if (l.startsWith('#gps')) { const p = l.slice(5).split(','); gps.push([+p[0], +p[3] * 3.6]); continue; }
+    if (l.startsWith('#')) { meta.push(l.slice(2)); const m = l.match(/trigger_t ([\d.]+)/); if (m) trig = +m[1]; continue; }
+    const p = l.split(','); if (p.length < 7 || isNaN(+p[0])) continue;
+    rows.push([+p[0], Math.hypot(+p[1], +p[2], +p[3]) / 9.80665, Math.hypot(+p[4], +p[5], +p[6])]);
+  }
+  $('bb-title').innerHTML = `<b>${esc(file)}</b> · ${rows.length} samples · ${esc(meta[2] || '')} · <a href="${API_INC}${esc(file)}.sha256" target="_blank">sha256</a>`;
+  const c = $('bb'), x = c.getContext('2d'), W = c.width, H = c.height;
+  x.clearRect(0, 0, W, H);
+  if (!rows.length) return;
+  const t0 = trig - 10, t1 = trig + 10, X = t => (t - t0) / (t1 - t0) * W;
+  x.strokeStyle = '#232a36'; x.font = '11px system-ui'; x.fillStyle = '#5b6573';
+  for (let s = -10; s <= 10; s += 2) { const px = X(trig + s); x.beginPath(); x.moveTo(px, 0); x.lineTo(px, H); x.stroke(); x.fillText((s > 0 ? '+' : '') + s + ' s', px + 2, H - 4); }
+  x.strokeStyle = '#e5383b'; x.lineWidth = 2; x.beginPath(); x.moveTo(X(trig), 0); x.lineTo(X(trig), H); x.stroke();
+  const gmax = Math.max(4, ...rows.map(r => r[1]));
+  plot(rows.map(r => [r[0], r[1] / gmax]), '#e8eaed');
+  plot(rows.map(r => [r[0], Math.min(r[2], 20) / 20]), 'rgba(98,160,234,.8)');
+  if (gps.length) plot(gps.map(g => [g[0], Math.min(g[1], 120) / 120]), '#2ec27e', 2.5);
+  x.fillStyle = '#e8eaed'; x.fillText(`|a| (max ${gmax.toFixed(1)} g)`, 8, 14); x.fillStyle = '#62a0ea'; x.fillText('rotation rate', 140, 14); x.fillStyle = '#2ec27e'; x.fillText('GNSS speed', 240, 14);
+  function plot(v, col, w = 1.2) { x.strokeStyle = col; x.lineWidth = w; x.beginPath(); v.forEach((p, i) => { const px = X(p[0]), py = H - 18 - p[1] * (H - 34); i ? x.lineTo(px, py) : x.moveTo(px, py); }); x.stroke(); }
+}
+
+async function loadLab() {
+  let j;
+  try { const r = await fetch((DEMO ? 'demo/lab.json?' : '/lab.json?') + Date.now()); if (!r.ok) throw 0; j = await r.json(); } catch (e) { $('lab-rows').innerHTML = '<tr><td colspan="7" style="color:var(--dim)">No results yet - run the lab.</td></tr>'; return; }
+  const ex = ['must stay silent', 'must ALERT', 'notify only', '(information)'];
+  const pct = (a, b) => b ? (100 * a / b).toFixed(1) + '%' : '-';
+  $('lab-sum').innerHTML = [
+    ['crashes detected', pct(j.crash_hit, j.crash_runs), `${j.crash_hit} / ${j.crash_runs}`],
+    ['false alarms (non-crash rides)', pct(j.false_alarm, j.silent_runs), `${j.false_alarm} / ${j.silent_runs}`],
+    ['parked tip-overs classified', pct(j.notify_ok, j.notify_runs), `${j.notify_ok} / ${j.notify_runs}`],
+    ['detector compute / sample', `${j.p999_us.toFixed(1)} µs`, `p99.9 · worst ${j.worst_us.toFixed(0)} µs · ${(j.samples / 1e6).toFixed(1)} M samples`],
+  ].map(m => `<div class="metric" style="margin-right:26px"><span class="lbl">${m[0]}</span><span class="big-num">${m[1]}</span><span class="note" style="margin:0">${m[2]}</span></div>`).join('') +
+  `<div class="note" style="align-self:center">${j.runs_per_scenario} runs per scenario · ${new Date(j.time * 1000).toLocaleString()} · ${j.wall_s.toFixed(1)} s on the QNX target</div>`;
+  $('lab-rows').innerHTML = j.scenarios.map(s => {
+    const ok = s.pass / s.runs, col = s.expect === 3 ? '#62a0ea' : ok >= 0.99 ? '#2ec27e' : ok >= 0.9 ? '#f5c211' : '#e5383b';
+    return `<tr><td><b>${esc(s.title)}</b><div class="note" style="margin:0">${s.id}</div></td><td>${ex[s.expect]}</td><td>${s.runs}</td><td>${s.expect === 3 ? '-' : pct(s.pass, s.runs)}</td><td style="width:22%"><div class="bar"><i style="width:${100 * (s.expect === 3 ? s.alerts / s.runs : ok)}%;background:${col}"></i></div></td><td>${pct(s.alerts, s.runs)}</td><td>${s.alerts ? s.decide_avg.toFixed(2) + ' s avg · ' + s.decide_max.toFixed(2) + ' s max' : '-'}</td></tr>`;
+  }).join('');
+}
+
+function resize() {
+  for (const id of ['chart', 'hist-rt', 'hist-sh', 'bb']) { const c = $(id); const w = c.clientWidth; if (w && c.width !== w) c.width = w; }
+  drawChart();
+}
+window.addEventListener('resize', resize);
+setTimeout(resize, 50);
+if (DEMO) $('demo-banner').style.display = 'block';
+if (tabQ) setTimeout(() => document.querySelector(`nav button[data-t="${tabQ}"]`).click(), 100);
+</script>
+</body>
+</html>

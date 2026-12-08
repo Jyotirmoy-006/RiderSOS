@@ -91,6 +91,7 @@ select{background:#1d2430;color:var(--text);border:1px solid var(--line);border-
   <span class="pill" id="p-rt">real-time -</span>
   <span class="pill" id="p-up">-</span>
 </header>
+<div id="demo-banner" style="display:none;background:#3d330c;color:#ffe08a;padding:8px 20px;font-size:13px;border-bottom:1px solid #6b5a14">Recorded session from the RiderSOS unit running on QNX OS 8.0 (QEMU). Buttons are disabled here; run the unit yourself: <a href="https://github.com/Jyotirmoy-006/RiderSOS">github.com/Jyotirmoy-006/RiderSOS</a></div>
 <nav>
   <button data-t="live" class="on">Live ride</button>
   <button data-t="proof">Real-time proof</button>
@@ -270,6 +271,9 @@ select{background:#1d2430;color:var(--text);border:1px solid var(--line);border-
 
 <script>
 const $ = id => document.getElementById(id);
+// Demo mode (public site): replays a session recorded from the real QNX unit; controls are disabled.
+const DEMO = !!window.RIDERSOS_DEMO || new URLSearchParams(location.search).has('demo');
+const API_INC = DEMO ? 'demo/' : '/api/incident/';
 const ST = ['ARMED','CHECKING','CRASH DETECTED','HELP DISPATCHED','RESOLVED','BIKE DOWN (PARKED)','OFFLINE'];
 const STC = ['armed','obs','cd','disp','res','notice','off'];
 const DET = ['calibrating','riding','checking','DOWN'];
@@ -299,7 +303,17 @@ function esc(s) { return String(s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&l
 function fmt(v, d = 0) { return (v === undefined || v === null || isNaN(v)) ? '-' : Number(v).toFixed(d); }
 function hhmmss(t) { return new Date(t * 1000).toLocaleTimeString(); }
 
+async function demoPlay() {
+  const txt = await (await fetch('demo/frames.jsonl')).text();
+  const frames = txt.split('\n').filter(l => l.trim()).map(l => JSON.parse(l));
+  let i = 0;
+  setInterval(() => {
+    if (i >= frames.length) { i = 0; series = []; $('ev').innerHTML = ''; incKey = ''; }
+    F = frames[i++]; last = Date.now(); onFrame(F);
+  }, 100);
+}
 function connect() {
+  if (DEMO) { demoPlay(); return; }
   const es = new EventSource('/events');
   let nf = 0;
   const shot = new URLSearchParams(location.search).get('shot');   // ?shot=N: N frames, then stop (for screenshots)
@@ -421,7 +435,7 @@ function incRows(list) {
   $('inc-rows').innerHTML = list.map(i => {
     const tag = i.v === 1 ? '<span class="tag t-crash">CRASH</span>' : i.v === 2 ? '<span class="tag t-tip">TIP-OVER</span>' : '<span class="tag t-dim">-</span>';
     const oc = ['t-dim', 't-ok', 't-crash', 't-blue', 't-tip'][i.out] || 't-dim';
-    return `<tr class="click ${selInc === i.file ? 'sel' : ''}" onclick="showBox('${esc(i.file)}',${i.id})"><td>${i.id}</td><td>${hhmmss(i.tw)}</td><td>${tag}</td><td>${esc(i.why)}</td><td>${fmt(i.kmh)} km/h</td><td>${fmt(i.g, 1)} g</td><td>${i.sev}</td><td><span class="tag ${oc}">${OUT[i.out] || ''}</span></td><td class="mono">${fmt(i.td)} µs</td><td class="mono">${i.file ? `<a href="/api/incident/${esc(i.file)}.csv" target="_blank">${esc(i.hash)}…</a>` : 'writing …'}</td></tr>`;
+    return `<tr class="click ${selInc === i.file ? 'sel' : ''}" onclick="showBox('${esc(i.file)}',${i.id})"><td>${i.id}</td><td>${hhmmss(i.tw)}</td><td>${tag}</td><td>${esc(i.why)}</td><td>${fmt(i.kmh)} km/h</td><td>${fmt(i.g, 1)} g</td><td>${i.sev}</td><td><span class="tag ${oc}">${OUT[i.out] || ''}</span></td><td class="mono">${fmt(i.td)} µs</td><td class="mono">${i.file ? `<a href="${API_INC}${esc(i.file)}.csv" target="_blank">${esc(i.hash)}…</a>` : 'writing …'}</td></tr>`;
   }).join('');
 }
 
@@ -429,7 +443,7 @@ async function showBox(file, id) {
   if (!file) return;
   selInc = file; incKey = '';
   $('bb-title').textContent = 'loading ' + file + ' ...';
-  const t = await (await fetch('/api/incident/' + file + '.csv')).text();
+  const t = await (await fetch(API_INC + file + '.csv')).text();
   const rows = [], gps = [], meta = [];
   let trig = 0;
   for (const l of t.split('\n')) {
@@ -438,7 +452,7 @@ async function showBox(file, id) {
     const p = l.split(','); if (p.length < 7 || isNaN(+p[0])) continue;
     rows.push([+p[0], Math.hypot(+p[1], +p[2], +p[3]) / 9.80665, Math.hypot(+p[4], +p[5], +p[6])]);
   }
-  $('bb-title').innerHTML = `<b>${esc(file)}</b> · ${rows.length} samples · ${esc(meta[2] || '')} · <a href="/api/incident/${esc(file)}.sha256" target="_blank">sha256</a>`;
+  $('bb-title').innerHTML = `<b>${esc(file)}</b> · ${rows.length} samples · ${esc(meta[2] || '')} · <a href="${API_INC}${esc(file)}.sha256" target="_blank">sha256</a>`;
   const c = $('bb'), x = c.getContext('2d'), W = c.width, H = c.height;
   x.clearRect(0, 0, W, H);
   if (!rows.length) return;
@@ -456,7 +470,7 @@ async function showBox(file, id) {
 
 async function loadLab() {
   let j;
-  try { const r = await fetch('/lab.json?' + Date.now()); if (!r.ok) throw 0; j = await r.json(); } catch (e) { $('lab-rows').innerHTML = '<tr><td colspan="7" style="color:var(--dim)">No results yet - run the lab.</td></tr>'; return; }
+  try { const r = await fetch((DEMO ? 'demo/lab.json?' : '/lab.json?') + Date.now()); if (!r.ok) throw 0; j = await r.json(); } catch (e) { $('lab-rows').innerHTML = '<tr><td colspan="7" style="color:var(--dim)">No results yet - run the lab.</td></tr>'; return; }
   const ex = ['must stay silent', 'must ALERT', 'notify only', '(information)'];
   const pct = (a, b) => b ? (100 * a / b).toFixed(1) + '%' : '-';
   $('lab-sum').innerHTML = [
@@ -478,6 +492,7 @@ function resize() {
 }
 window.addEventListener('resize', resize);
 setTimeout(resize, 50);
+if (DEMO) $('demo-banner').style.display = 'block';
 if (tabQ) setTimeout(() => document.querySelector(`nav button[data-t="${tabQ}"]`).click(), 100);
 </script>
 </body>
