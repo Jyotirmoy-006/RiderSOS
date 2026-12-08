@@ -84,4 +84,14 @@ Limits: a bike carried on a truck while lying down would read as "sensor moved",
 
 Results, 200 runs per scenario: 1600/1600 crashes detected, 0/1800 false alarms in rides that must stay silent, 400/400 parked tip-overs classified as notify-only, lean 2.8° RMS. These are simulator numbers; see below.
 
+**Accounting of the 4,000 runs (20 scenarios x 200):** 8 alert scenarios = 1,600; 9 must-stay-silent scenarios = 1,800; 2 notify-only scenarios = 400; the remaining 200 are "phone falls off its mount" (information only, not scored: the countdown rings about 90% of the time and the rider cancels).
+
+**What the zero and the 100% mean statistically.** With independent runs, 0 false alarms in 1,800 gives a 95% upper bound of about 0.2% per simulated ride, and 1,600/1,600 gives a lower bound of about 99.8% on the simulator. Both hold only for the distributions the simulator draws from, which the author of the detector also wrote. They say nothing about real crashes or real riding. Published field studies of similar detectors report roughly 85-92% detection and 15-18% false alarms.
+
+**Tuning history (disclosed).**
+* Thresholds (4 g, 55°, 5 and 10 km/h, 2 s, 8 s) were chosen by reasoning and adjusted while building. There is no held-out set.
+* The "parked bike with a false GNSS speed" scenario first failed in every run; the speed-agreement rule was changed in response.
+* In "low-speed drop, rider lifts the bike and rides off", 1 run in 1,000 was not alerted, because the bike was lifted before the 2 s observation window ended. I first shortened the simulated time on the ground from 2-4 s to 3-5 s, which hid that case. The scenario now uses 2-5 s and still shows 1 miss in 3,000 runs. A fall that the rider recovers from within about 2.5 s is not reported; that is a design choice, and it is also a gap.
+* The lean-error statistic leaves out the stretch after the simulated phone is turned in its mount, because the bike's true lean is then not what the sensor reports. The lab prints how many runs re-learned the mount.
+
 Run on the target: `bash host/wsl/rider.sh lab 200`, or the Crash Lab tab. Without the VM: `bash host/wsl/hostlab.sh 200 <scenario>...` builds the same sources with the host gcc and prints any failing run in detail. A model is not the road. The model was written by the same person as the detector, so the lab mainly proves that the rules do what they claim across sensor variations and catches regressions. Real rides recorded by the app (`.rsl`) are the next test, replayed through the live unit with `ridesim -f`.

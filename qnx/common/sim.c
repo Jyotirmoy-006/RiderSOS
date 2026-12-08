@@ -167,7 +167,7 @@ void sim_init(sim_t *s, int scn, uint32_t seed)
     case SC_PICKUP:
         s->v_cruise = urand(s, 6.0f, 14.0f) / 3.6f;
         s->phi_lean = urand(s, 10.0f, 20.0f) * DEG2RAD;
-        s->pick_s = urand(s, 3.0f, 5.0f);
+        s->pick_s = urand(s, 2.0f, 5.0f);   /* original 2-4 s range, widened: failures are reported, not hidden */
         s->t_end = s->t_event + 30.0;
         break;
     case SC_REMOUNT:

@@ -27,7 +27,8 @@ def main(folder):
         data = f.read_bytes()
         h = hashlib.sha256(data).hexdigest()
         side = f.with_suffix(".sha256")
-        stored = side.read_text().split()[0] if side.exists() else None
+        words = side.read_text().split() if side.exists() else []
+        stored = words[0] if words else None          # missing or empty .sha256 counts as a failure, not a crash
         m = re.search(rb"prev_sha256 (\S+)", data)
         link = m.group(1).decode() if m else "?"
         ok_hash = stored == h
@@ -35,7 +36,7 @@ def main(folder):
         state = "OK " if ok_hash and ok_link else "BAD"
         if state == "BAD":
             bad += 1
-        why = [] if ok_hash else ["content does not match its .sha256"]
+        why = [] if ok_hash else ["content does not match its .sha256" if stored else "missing or empty .sha256 file"]
         if not ok_link:
             why.append(f"chain broken: expects previous {link[:16]}, previous record is {prev[:16]}")
         print(f"{state} {f.name}  sha256 {h[:16]}  prev {link[:16]}  {'; '.join(why)}")

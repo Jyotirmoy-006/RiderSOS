@@ -25,7 +25,7 @@ The Live tab is a 3D view (three.js) of the unit's telemetry on a city street bu
 | Built for two-wheeler crash physics | No, cars only ([Apple](https://support.apple.com/en-sa/HT213225)) | Yes | Partly | **Yes: slide-out, highside, collision, rear-end, low-speed fall, parked tip-over** |
 | Works on any bike, retrofit | Needs a recent phone | Only bikes that ship with it | Yes | **Yes: a small unit bolted to the frame** |
 | Keeps working when other software misbehaves | App can be killed by battery optimisation | Vendor-specific | Depends on phone app | **Measured: crash path isolated by QNX priorities, processes restarted in tens of ms** |
-| Evidence after the crash | No | Vendor-specific | No | **Signed black box: 10 s before and after, SHA-256 hash chain** |
+| Evidence after the crash | No | Vendor-specific | No | **Tamper-evident black box: 10 s before and after, SHA-256 hash chain (hashed and chained, not cryptographically signed)** |
 | Rider can cancel, desk can follow up | Yes | Yes | Varies | **Yes, plus follow-up location messages every 60 s** |
 
 The three claims behind the product, each shown in the demo:
@@ -41,7 +41,7 @@ The three claims behind the product, each shown in the demo:
  ┌───────────────────────────┐   TCP 7000→9000   ┌──────────────────────────────────────────────┐
  │ accelerometer  ≤400 Hz    │ ────────────────▶ │ imud   prio 50  sensor link, stamps arrival   │
  │ gyroscope, GPS 1 Hz       │                   │   │ shared-memory ring + pulse                │
- │ full-screen "I'M OK"      │ ◀──── U / D ───── │ crashd prio 60  detector, 1 kHz deadline, CPU0│
+ │ full-screen "I'M OK"      │ ◀──── U / D ───── │ crashd prio 60  detector, 1 kHz deadline, CPU3│
  │ sends the SMS (modem)     │                   │   │ mailbox + pulse at prio 60                │
  └───────────────────────────┘                   │ sosd   prio 55  countdown → dispatch,         │
                                                  │        /dev/sos, black box (prio 30)          │

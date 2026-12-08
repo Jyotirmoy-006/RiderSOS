@@ -2,7 +2,7 @@
 
 ## The problem, in one paragraph
 
-A rider who crashes alone at night, on a highway shoulder or a rural road, depends on someone else noticing and calling for help. Cars are getting automatic emergency calls (EU eCall for cars and vans; phone crash detection designed for passenger cars). Two-wheelers, which carry the riders most likely to die, mostly have nothing. About 30% of the 1.19 million yearly road deaths are riders of powered two- and three-wheelers (WHO), and in India two-wheeler riders were about 75,000 of 168,491 road deaths in 2022. Indian authorities cite the Law Commission's estimate that at least half of road deaths could be avoided with hospital care inside the golden hour. The time between the crash and the first call is the part nobody owns.
+A rider who crashes alone at night, on a highway shoulder or a rural road, depends on someone else noticing and calling for help. Cars are getting automatic emergency calls (EU eCall for cars and vans; phone crash detection designed for passenger cars). Some new connected scooters now send crash alerts (for example Ather and TVS models), but the large installed base of bikes without a telematics unit, and entry-level models, have nothing. That retrofit gap, plus fleets, is where RiderSOS aims. About 30% of the 1.19 million yearly road deaths are riders of powered two- and three-wheelers (WHO), and in India two-wheeler riders were about 75,000 of 168,491 road deaths in 2022. Indian authorities cite the Law Commission's estimate that at least half of road deaths could be avoided with hospital care inside the golden hour. The time between the crash and the first call is the part nobody owns.
 
 ## Who buys it
 
