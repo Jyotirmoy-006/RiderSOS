@@ -28,6 +28,8 @@ void det_default_cfg(det_cfg_t *c)
     c->severe_peak_g = 5.0f;
     c->drop_freefall_s = 0.22f;
     c->recover_s = 3.0f;
+    c->riding_kmh = 10.0f;
+    c->offset_s = 8.0f;
 }
 
 void det_init(det_t *d, const det_cfg_t *cfg)
@@ -90,6 +92,69 @@ static float speed_max(const det_t *d, double t0, double t1, int *ok)
         }
     }
     return m;
+}
+
+/* fixes in [t0, t1]: how many, and how many at or above kmh */
+static void speed_count(const det_t *d, double t0, double t1, float kmh, int *n_fix, int *n_fast)
+{
+    *n_fix = *n_fast = 0;
+    unsigned n = d->sp_n < 32u ? d->sp_n : 32u;
+    for (unsigned k = 0; k < n; k++) {
+        unsigned i = (d->sp_n - 1u - k) % 32u;
+        if (!d->sp_fix[i] || d->sp_t[i] < t0 || d->sp_t[i] > t1) {
+            continue;
+        }
+        (*n_fix)++;
+        if (d->sp_v[i] >= kmh) {
+            (*n_fast)++;
+        }
+    }
+}
+
+/*
+ * Is the bike still being ridden? Every fix of the last `win` seconds (at least 2, the newest
+ * fresh) is above riding_kmh and the speed is holding. A bike that is down can slide fast for a
+ * few seconds, but it decelerates at 0.4-0.7 g (15-25 km/h every second); a ridden bike does not.
+ */
+static int steady_riding(const det_t *d, double t, double win)
+{
+    if (!d->gps_last_fix || t - d->gps_last_t > 1.6) {
+        return 0;
+    }
+    int n = 0;
+    float oldest = 0.0f, newest = 0.0f;
+    double t_old = 1e18, t_new = -1e18;
+    unsigned m = d->sp_n < 32u ? d->sp_n : 32u;
+    for (unsigned k = 0; k < m; k++) {
+        unsigned i = (d->sp_n - 1u - k) % 32u;
+        if (d->sp_t[i] < t - win || d->sp_t[i] > t) {
+            continue;
+        }
+        if (!d->sp_fix[i] || d->sp_v[i] < d->cfg.riding_kmh) {
+            return 0;
+        }
+        n++;
+        if (d->sp_t[i] < t_old) { t_old = d->sp_t[i]; oldest = d->sp_v[i]; }
+        if (d->sp_t[i] > t_new) { t_new = d->sp_t[i]; newest = d->sp_v[i]; }
+    }
+    return n >= 2 && newest >= 0.7f * oldest;
+}
+
+/* the sensor moved relative to the bike: forget the mount and learn it again while riding */
+static void relearn_mount(det_t *d, double t)
+{
+    d->state = DS_CALIB;
+    d->rearm = 1;
+    d->axes_ok = 0;
+    d->right_s = 0.0f;
+    memset(d->right_acc, 0, sizeof(d->right_acc));
+    memset(d->calib_sum, 0, sizeof(d->calib_sum));
+    d->calib_n = 0;
+    d->calib_t0 = t;
+    d->tilting = 0;
+    d->upright_run = 0;
+    d->offset_on = 0;
+    d->n_realign++;
 }
 
 static float dot3(const float a[3], const float b[3])
@@ -224,9 +289,20 @@ static int decide(det_t *d, double t, int final)
     }
     int down = tilt > c->down_tilt_deg;
     int upright = tilt < c->upright_tilt_deg;
-    int moving = e->gps_ok && e->speed_before_kmh >= c->moving_kmh;
+    /* "moving" needs one fix above moving_kmh and a second fix that agrees with it (at least half
+     * its speed, or the fast fix is the only one): a single GNSS fix with a false speed
+     * (multipath next to buildings) must not turn a parked bike that falls over into a crash
+     * call. Stationary GNSS noise reaches 3-4 km/h, so the second fix must be consistent with
+     * the first, not just above zero. */
+    int n_fix = 0, n_fast = 0, n_move = 0;
+    float agree = 0.5f * e->speed_before_kmh;
+    if (agree < 0.6f * c->moving_kmh) agree = 0.6f * c->moving_kmh;
+    speed_count(d, (double)e->t_trigger - 2.5, (double)e->t_trigger + 1.0, c->moving_kmh, &n_fix, &n_fast);
+    speed_count(d, (double)e->t_trigger - 2.5, (double)e->t_trigger + 1.0, agree, &n_fix, &n_move);
+    int moving = e->gps_ok && n_fast >= 1 && (n_move >= 2 || n_fix == 1);
     int stopped = e->gps_ok && !moving;
     int still_riding = d->gps_last_fix && (t - d->gps_last_t) < 3.0 && d->gps_last_kmh >= c->moving_kmh;
+    int ridden = steady_riding(d, t, 3.0);
     e->speed_after_kmh = d->gps_last_fix ? d->gps_last_kmh : 0.0f;
     e->side = d->axes_ok ? (d->roll_g >= 0.0f ? 1 : -1)
             : (e->lean_before_deg > 3.0f ? 1 : e->lean_before_deg < -3.0f ? -1 : 0);
@@ -234,7 +310,17 @@ static int decide(det_t *d, double t, int final)
     e->t_decide = (float)t;
     int v = DV_NONE;
 
-    if (down) {
+    if (down && moving && ridden) {
+        /* reads "lying on its side" but GNSS says the bike is still being ridden at a steady
+         * speed: the sensor turned in its mount. Watch until the end of the window; if the bike
+         * is still ridden then, it is not a crash. */
+        if (final) {
+            v = DV_REJECT;
+            e->kind = DK_MOUNT;
+            snprintf(e->reason, sizeof(e->reason), "sensor moved in its mount: %.0f deg, still riding at %.0f km/h",
+                     tilt, d->gps_last_kmh);
+        }
+    } else if (down) {
         if (moving) {
             v = DV_CRASH;
             if (e->peak_g >= 8.0f && (e->rot_deg > 180.0f || e->freefall_s > 0.15f)) {
@@ -432,6 +518,21 @@ int det_step(det_t *d, double t, const float a[3], const float w[3], det_event_t
         } else {
             d->tilting = 0;
         }
+        /* In a coordinated turn the tilt reads ~0 whatever the lean, so a tilt that stays put
+         * between 20 deg and "down" while the bike is ridden at a steady speed is not the bike:
+         * the sensor sits at a new angle in its mount. Learn the mount again. */
+        if (d->tilt_deg > 20.0f && d->tilt_deg <= c->down_tilt_deg && d->motion_g < 0.3f &&
+            steady_riding(d, t, 3.0)) {
+            if (!d->offset_on) {
+                d->offset_on = 1;
+                d->offset_since = t;
+            } else if (t - d->offset_since >= c->offset_s) {
+                relearn_mount(d, t);
+                return DV_NONE;
+            }
+        } else {
+            d->offset_on = 0;
+        }
         int trig = DT_NONE;
         if (amag >= c->impact_g) {
             trig = DT_IMPACT;
@@ -465,16 +566,9 @@ int det_step(det_t *d, double t, const float a[3], const float w[3], det_event_t
             if (out) {
                 *out = *e;
             }
-            if (v == DV_REJECT && e->kind == DK_DROP) {
+            if (v == DV_REJECT && (e->kind == DK_DROP || e->kind == DK_MOUNT)) {
                 /* the sensor itself moved: learn the mounting again once riding resumes */
-                d->state = DS_CALIB;
-                d->rearm = 1;
-                d->axes_ok = 0;
-                d->right_s = 0.0f;
-                memset(d->right_acc, 0, sizeof(d->right_acc));
-                memset(d->calib_sum, 0, sizeof(d->calib_sum));
-                d->calib_n = 0;
-                d->calib_t0 = t;
+                relearn_mount(d, t);
                 return v;
             }
             d->state = (v == DV_REJECT) ? DS_RIDING : DS_DOWN;
@@ -485,6 +579,13 @@ int det_step(det_t *d, double t, const float a[3], const float w[3], det_event_t
     }
 
     /* DS_DOWN: wait until the bike is back upright for a while, then re-arm */
+    if (d->tilt_deg >= c->upright_tilt_deg && steady_riding(d, t, 4.0)) {
+        /* still reads "down", but it has been ridden at a steady speed for 4 s: the sensor was
+         * moved (e.g. phone turned in its mount at a red light). Learn the mount again instead
+         * of staying blind in DOWN. */
+        relearn_mount(d, t);
+        return DV_NONE;
+    }
     if (d->tilt_deg < c->upright_tilt_deg) {
         if (!d->upright_run) {
             d->upright_run = 1;
@@ -509,8 +610,8 @@ const char *det_kind_name(int k)
 {
     static const char *n[] = { "-", "slide-out (lowside)", "thrown (highside)", "collision",
                                "hit while stopped", "parked tip-over", "road shock", "device drop",
-                               "unclear" };
-    return (k >= 0 && k <= 8) ? n[k] : "?";
+                               "unclear", "sensor moved" };
+    return (k >= 0 && k <= 9) ? n[k] : "?";
 }
 
 const char *det_state_name(int s)

@@ -1,5 +1,0 @@
-[
- ["web/index.html", ".stage.alarm{box-shadow:", ".stage.alarming{box-shadow:"],
- ["web/index.html", ".stage.alarm::after{", ".stage.alarming::after{"],
- ["web/index.html", "$('stage').classList.toggle('alarm', s.st === 2 || s.st === 3);", "$('stage').classList.toggle('alarming', s.st === 2 || s.st === 3);"]
-]

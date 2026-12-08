@@ -3,13 +3,19 @@ package dev.ridersos.app
 import android.Manifest
 import android.app.Activity
 import android.content.pm.PackageManager
+import android.graphics.Typeface
 import android.os.Build
 import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
 import android.os.SystemClock
 import android.text.InputType
+import android.text.SpannableString
+import android.text.Spanned
+import android.text.style.ForegroundColorSpan
+import android.view.Gravity
 import android.view.MotionEvent
+import android.view.View
 import android.widget.Button
 import android.widget.LinearLayout
 import android.widget.ScrollView
@@ -17,21 +23,29 @@ import android.widget.Switch
 import android.widget.TextView
 import android.widget.Toast
 
+/**
+ * Rider screen, same layout as the phone on the unit console: ride map, unit status, live
+ * numbers, ride + SOS buttons. Rider profile and unit address sit in a folded settings card.
+ */
 class MainActivity : Activity() {
     private lateinit var prefs: Prefs
+    private lateinit var chip: TextView
     private lateinit var stateView: TextView
     private lateinit var headView: TextView
-    private lateinit var liveView: TextView
+    private lateinit var tiltV: TextView
+    private lateinit var gV: TextView
+    private lateinit var gpsV: TextView
     private lateinit var linkView: TextView
     private lateinit var rideBtn: Button
     private lateinit var sosBtn: Button
+    private lateinit var settings: LinearLayout
     private val h = Handler(Looper.getMainLooper())
     private var sosDownAt = 0L
 
     private val tick = object : Runnable {
         override fun run() {
             refresh()
-            h.postDelayed(this, 200)
+            h.postDelayed(this, 100)
         }
     }
 
@@ -40,30 +54,70 @@ class MainActivity : Activity() {
         prefs = Prefs(this)
         window.statusBarColor = Ui.BG
         window.navigationBarColor = Ui.BG
+        val dp = { v: Int -> Ui.dp(this, v) }
         val root = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             setBackgroundColor(Ui.BG)
-            val p = Ui.dp(this@MainActivity, 18)
-            setPadding(p, p, p, p)
+            setPadding(dp(16), dp(14), dp(16), dp(22))
         }
-        root.addView(Ui.text(this, "RiderSOS", 28f, Ui.TEXT, true))
-        root.addView(Ui.text(this, "Crash-call unit for two-wheelers - rider companion", 13f, Ui.DIM))
 
-        // status card
+        // header: shield + RiderSOS, ride chip on the right
+        val head = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL }
+        head.addView(TextView(this).apply {
+            text = "+"; textSize = 18f; setTextColor(0xFFFFFFFF.toInt()); typeface = Typeface.DEFAULT_BOLD; gravity = Gravity.CENTER
+            background = Ui.bg(Ui.RED, 7, this@MainActivity)
+            layoutParams = LinearLayout.LayoutParams(dp(26), dp(26)).apply { rightMargin = dp(10) }
+        })
+        head.addView(TextView(this).apply {
+            val s = SpannableString("RiderSOS")
+            s.setSpan(ForegroundColorSpan(Ui.ACCENT), 5, 8, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+            text = s; textSize = 26f; setTextColor(Ui.TEXT); typeface = Ui.DISPLAY
+            layoutParams = LinearLayout.LayoutParams(0, -2, 1f)
+        })
+        chip = Ui.display(this, "OFF", 12f, Ui.DIM).apply {
+            setPadding(dp(10), dp(4), dp(10), dp(4)); background = Ui.bg(Ui.CARD, 8, this@MainActivity, Ui.LINE)
+        }
+        head.addView(chip)
+        root.addView(head)
+
+        // map
+        root.addView(RideMapView(this).apply {
+            layoutParams = LinearLayout.LayoutParams(-1, dp(270)).apply { topMargin = dp(14) }
+        })
+
+        // status
         val st = Ui.card(this)
-        stateView = Ui.text(this, "NOT CONNECTED", 26f, Ui.DIM, true)
-        headView = Ui.text(this, "Start a ride to connect to the unit.", 15f, Ui.TEXT)
-        liveView = Ui.text(this, "", 14f, Ui.DIM)
-        linkView = Ui.text(this, "", 12f, Ui.DIM)
-        st.addView(stateView)
-        st.addView(headView)
-        st.addView(liveView)
-        st.addView(linkView)
+        stateView = Ui.display(this, "Not connected", 26f, Ui.DIM)
+        headView = Ui.text(this, "Start a ride to connect to the unit.", 14f, Ui.DIM)
+        st.addView(stateView); st.addView(headView)
         root.addView(st)
 
-        rideBtn = Ui.button(this, "Start ride", Ui.GREEN) { toggleRide() }
-        root.addView(rideBtn)
-        sosBtn = Ui.button(this, "Hold 2 s for SOS", 0xFF7A1F22.toInt()) {}
+        // live numbers
+        val tiles = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            layoutParams = LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(10) }
+        }
+        fun addTile(caption: String): TextView {
+            val (t, v) = Ui.tile(this)
+            t.addView(Ui.display(this, caption, 11f, Ui.DIM).apply { gravity = Gravity.CENTER })
+            t.layoutParams = LinearLayout.LayoutParams(0, -2, 1f).apply { if (tiles.childCount > 0) leftMargin = dp(8) }
+            tiles.addView(t)
+            return v
+        }
+        tiltV = addTile("Tilt"); gV = addTile("G"); gpsV = addTile("GPS")
+        root.addView(tiles)
+
+        // ride + SOS side by side
+        val row = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            layoutParams = LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(2) }
+        }
+        rideBtn = Ui.button(this, "Start ride", Ui.GREEN) { toggleRide() }.apply {
+            layoutParams = LinearLayout.LayoutParams(0, dp(60), 1f).apply { topMargin = dp(10) }
+        }
+        sosBtn = Ui.button(this, "Hold for SOS", Ui.RED) {}.apply {
+            layoutParams = LinearLayout.LayoutParams(0, dp(60), 1f).apply { topMargin = dp(10); leftMargin = dp(10) }
+        }
         sosBtn.setOnTouchListener { v, e ->
             when (e.action) {
                 MotionEvent.ACTION_DOWN -> { sosDownAt = SystemClock.elapsedRealtime(); v.isPressed = true }
@@ -75,11 +129,19 @@ class MainActivity : Activity() {
             }
             true
         }
-        root.addView(sosBtn)
+        row.addView(rideBtn); row.addView(sosBtn)
+        root.addView(row)
+        linkView = Ui.text(this, "", 12f, Ui.DIM).apply {
+            layoutParams = LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(10) }
+        }
+        root.addView(linkView)
 
-        // setup card
-        val su = Ui.card(this)
-        su.addView(Ui.text(this, "Rider & unit", 17f, Ui.TEXT, true))
+        // settings (folded)
+        val toggle = Ui.button(this, "Rider & unit settings", Ui.CARD) {}.apply { setTextColor(Ui.DIM) }
+        root.addView(toggle)
+        settings = Ui.card(this, 8).apply { visibility = View.GONE }
+        toggle.setOnClickListener { settings.visibility = if (settings.visibility == View.GONE) View.VISIBLE else View.GONE }
+        val su = settings
         su.addView(Ui.label(this, "Unit address (USB: 127.0.0.1:7000 with adb reverse, Wi-Fi: laptop-ip:7000)"))
         val fUnit = Ui.field(this, "192.168.1.20:7000", prefs.unit, InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_URI)
         su.addView(fUnit)
@@ -99,7 +161,7 @@ class MainActivity : Activity() {
             text = "Record rides for the Crash Lab (.rsl files)"
             setTextColor(Ui.TEXT)
             isChecked = prefs.record
-            layoutParams = LinearLayout.LayoutParams(-1, -2).apply { topMargin = Ui.dp(this@MainActivity, 12) }
+            layoutParams = LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(12) }
         }
         su.addView(rec)
         su.addView(Ui.button(this, "Save", 0xFF2B3240.toInt()) {
@@ -111,19 +173,16 @@ class MainActivity : Activity() {
             prefs.record = rec.isChecked
             Toast.makeText(this, "Saved. Restart the ride to apply.", Toast.LENGTH_SHORT).show()
         })
-        root.addView(su)
-
-        val about = Ui.card(this)
-        about.addView(Ui.text(this, "How this works", 15f, Ui.TEXT, true))
-        about.addView(Ui.text(this,
+        su.addView(Ui.text(this,
             "The crash decision is made by the RiderSOS unit (QNX real-time OS), not by this phone. " +
-            "During the prototype the phone is the unit's sensor head (accelerometer, gyroscope, GPS), " +
-            "its alarm, and its cellular modem: when the unit calls for help, this phone sends the SMS " +
-            "with your location to your emergency contacts. Keep the phone firmly mounted on the bike.",
-            13f, Ui.DIM))
-        root.addView(about)
+            "In the prototype the phone is the unit's sensor head (accelerometer, gyroscope, GPS), its alarm " +
+            "and its modem: when the unit calls for help, this phone sends the SMS with your location to your " +
+            "emergency contacts. Keep the phone firmly mounted on the bike.", 12f, Ui.DIM).apply {
+            layoutParams = LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(12) }
+        })
+        root.addView(settings)
 
-        setContentView(ScrollView(this).apply { setBackgroundColor(Ui.BG); addView(root) })
+        setContentView(ScrollView(this).apply { setBackgroundColor(Ui.BG); addView(root); Ui.insetSystemBars(this) })
         askPermissions()
     }
 
@@ -172,25 +231,33 @@ class MainActivity : Activity() {
     }
 
     private fun refresh() {
-        rideBtn.text = if (StateBus.riding) "Stop ride" else "Start ride"
-        rideBtn.background = Ui.bg(if (StateBus.riding) 0xFF3A4150.toInt() else Ui.GREEN, 12, this)
+        val riding = StateBus.riding
+        rideBtn.text = if (riding) "Stop ride" else "Start ride"
+        rideBtn.background = Ui.bg(if (riding) 0xFF2B3240.toInt() else Ui.GREEN, 14, this)
+        chip.text = if (riding) "Riding" else "Off"
+        chip.setTextColor(if (riding) Ui.GREEN_TEXT else Ui.DIM)
         val fresh = SystemClock.elapsedRealtime() - StateBus.lastUnitMsgMs < 2000
-        val s = if (StateBus.riding && StateBus.linkUp && fresh) StateBus.unitState else -1
-        stateView.text = UnitState.name(s)
-        stateView.setTextColor(UnitState.color(s))
+        val s = if (riding && StateBus.linkUp && fresh) StateBus.unitState else -1
+        stateView.text = when (s) {
+            UnitState.ARMED -> "Protected"
+            -1 -> if (riding) "Connecting" else "Not riding"
+            else -> UnitState.name(s)
+        }
+        stateView.setTextColor(if (s == -1) Ui.DIM else UnitState.color(s))
         headView.text = when {
-            !StateBus.riding -> "Start a ride to connect to the unit."
+            !riding -> "Start a ride to connect to the unit."
             !StateBus.linkUp -> "Looking for the unit at ${prefs.unit} ... ${StateBus.linkError ?: ""}"
             else -> StateBus.headline
         }
-        liveView.text = if (s >= 0)
-            "unit: ${UnitState.detNames.getOrElse(StateBus.detState) { "?" }} | tilt ${"%.0f".format(StateBus.tilt)}° | " +
-            "${"%.2f".format(StateBus.g)} g | ${"%.0f".format(StateBus.kmh)} km/h"
-        else ""
-        val gps = if (StateBus.gpsAcc >= 0) "GPS ±${"%.0f".format(StateBus.gpsAcc)} m" else "GPS searching"
-        linkView.text = if (StateBus.riding)
-            "phone sensors ${"%.0f".format(StateBus.rateHz)} Hz | $gps | SMS sent ${StateBus.smsSent}" +
-            (StateBus.recording?.let { "\nrecording ${it.substringAfterLast('/')}" } ?: "")
-        else ""
+        tiltV.text = if (s >= 0) "%.0f°".format(StateBus.tilt) else "-"
+        gV.text = if (s >= 0) "%.1f".format(StateBus.g) else "-"
+        gpsV.text = if (StateBus.gpsAcc in 0f..500f) "±%.0fm".format(StateBus.gpsAcc) else "-"
+        // hold-to-SOS progress on the button itself
+        val held = if (sosDownAt > 0) SystemClock.elapsedRealtime() - sosDownAt else 0L
+        sosBtn.text = if (held > 0) (if (held >= 2000) "Release to send" else "Hold %.1f s".format((2000 - held) / 1000f)) else "Hold for SOS"
+        linkView.text = if (riding)
+            "Sensors ${"%.0f".format(StateBus.rateHz)} Hz to the unit · SMS sent ${StateBus.smsSent}" +
+            (StateBus.recording?.let { " · recording ${it.substringAfterLast('/')}" } ?: "")
+        else "The unit decides; this phone is its sensor head, alarm and SMS modem."
     }
 }

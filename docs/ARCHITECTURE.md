@@ -5,8 +5,8 @@
 | Process | Priority | Job | If it dies |
 |---|---|---|---|
 | `watchd` | FIFO 62 (+ stall monitor thread at 63, pinned to CPU 3) | creates shared state, starts everything at its own priority, restarts dead or hung processes, measures "back in service" time | it is the root; start.sh restarts it |
-| `crashd` | FIFO 60, pinned to CPU 3 | detector; 1 kHz timer pulse + "samples arrived" pulse from imud; writes verdicts to the mailbox and pulses sosd at prio 60 | restarted; replays the last 4 s from the ring to re-learn the mount, so there is no blind spot |
-| `sosd` | FIFO 55 (alert thread), 30 (black box), resource manager `/dev/sos` | countdown → dispatch → follow-ups, cancel / resolve / manual SOS, SHA-256 black box | restarted; state is in shared memory, so a countdown continues; a verdict that arrived while it was down is read from the mailbox |
+| `crashd` | FIFO 60, pinned to CPU 3 | detector; 1 kHz timer pulse + "samples arrived" pulse from imud; writes verdicts to the mailbox and pulses sosd at prio 60; checkpoints its whole detector state after every tick | restarted; continues from the checkpoint and processes the samples that arrived meanwhile, so an incident being observed is still decided |
+| `sosd` | FIFO 55 (alert thread), 30 (black box), resource manager `/dev/sos` | countdown → dispatch → follow-ups, cancel / resolve / manual SOS, ride-away cancel, SHA-256 black box | restarted; state and deadlines are in shared memory, so a countdown continues and still ends on time; a verdict that arrived while it was down is read from the mailbox |
 | `imud` | FIFO 50 | sensor link (TCP in the prototype, SPI in the product), stamps every sample with `ClockCycles()`, downlink to the phone (state, SMS requests) | restarted; phone reconnects |
 | `webd` | FIFO 20 | console, SSE telemetry, demo controls (scenarios, load, fault injection) | restarted; browser reconnects |
 | `infod` | RR 12, one thread per CPU | stand-in for navigation / music / connectivity; adjustable load; can crash or freeze on request | restarted |
@@ -17,13 +17,19 @@
 1. imud parses a sample line, stamps `rx_cyc = ClockCycles()`, appends it to the shared ring and sends a pulse (priority 60) to crashd's channel.
 2. crashd wakes, runs `det_step()` on each new sample, and records `ClockCycles() - rx_cyc` in a 1 µs histogram ("sample → verdict").
 3. On a verdict crashd fills the shared mailbox (seqlock) and calls `MsgSendPulse()` at priority 60. sosd's alert thread receives it at that priority and records "verdict → sosd".
-4. sosd's 10 Hz tick runs the countdown. At zero it composes the message into the outbox; imud hands it to the phone ("D" line), the phone sends the SMS and reports back ("R" line), which reaches sosd as `echo delivered … > /dev/sos`.
+4. sosd stores the countdown as an absolute `CLOCK_MONOTONIC` deadline; its 10 Hz tick only checks it. Late ticks or a restarted sosd cannot make the rider wait longer than the cancel window. At the deadline it composes the message into the outbox; imud hands it to the phone ("D" line), the phone sends the SMS and reports back ("R" line), which reaches sosd as `echo delivered … > /dev/sos`.
 
 Nothing in steps 1-3 blocks: no `MsgSend`, no locks shared across processes, no file I/O. File writing (black box) runs in a priority-30 thread.
 
 ## Shared state
 
 `/ridersos` POSIX shared memory ([qnx/common/rs_shm.h](../qnx/common/rs_shm.h)). Each block has one writer; readers use a seqlock or monotonic counters, so a reader can never block a writer, and a killed writer can never leave a lock held. The ring holds ~40 s of samples at 400 Hz, which is what makes restarts and the black box possible.
+
+## Restarting crashd in the middle of a crash
+
+After every tick crashd copies its detector state (about 1 KB of plain data) and its position in the sample and GNSS rings into one of two checkpoint slots in shared memory, alternating, each under a seqlock. A crashd killed mid-write leaves the other slot intact. The new crashd takes the newer valid slot, checks it (same sensor source, ring position not yet overwritten, finite values) and continues: the samples that arrived while no crashd ran are processed at once (up to 512 per tick), and an incident that was being observed is decided normally. If three restarts in a row came back from a checkpoint without 5 s of healthy running in between, the saved state may be the problem, and crashd starts clean. A clean start replays the last 4 s of the ring to learn the mount and reports a crash decided during that replay.
+
+Earlier versions always did the clean start and threw away verdicts found during the replay. A kill 2-4 s after the trigger then lost the crash, and a kill later in the incident re-learned "upright" from a bike lying on the road. `python3 host/wsl/killtest.py` kills crashd during the observe window of a slide-out: 5/5 crashes reported, 2.3-4.9 s after the kill. It also kills sosd 5 s into a 15 s countdown (help called after 15.16 s), and checks the ride-away cancel.
 
 ## Measuring honestly inside a VM
 

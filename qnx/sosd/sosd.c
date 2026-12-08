@@ -49,7 +49,7 @@ static uint32_t bb_want;            /* incident slot index + 1 waiting for its b
 static slog2_buffer_t slog_buf;
 static int slog_ok;
 static float still_s;               /* rider motionless during countdown */
-static float since_dispatch;
+static float away_s;                /* bike ridden again during countdown / after dispatch */
 static float notice_left;
 static float resolved_left;
 
@@ -65,6 +65,28 @@ static void slog(const char *fmt, ...)
     slog2c(slog_buf, 0, SLOG2_INFO, buf);
 }
 
+
+#define RIDEAWAY_KMH 10.0f
+#define RIDEAWAY_S   2.0f
+
+/* the detector is riding again (bike upright, or mount re-learned) and a fresh GNSS fix says
+ * the bike moves at riding speed: someone who can ride is on it */
+static int ridden_again(float *kmh)
+{
+    int ds = S->det.state;
+    if (ds != DS_RIDING && ds != DS_CALIB) return 0;
+    if (S->ghead == 0 || S->head == 0) return 0;
+    rs_gps_t g = S->gring[(S->ghead - 1) % RS_GRING];
+    rs_sample_t s = S->ring[(S->head - 1) % RS_RING];
+    if (!g.fix || g.epoch != s.epoch || s.t - g.t > 2.0) return 0;
+    *kmh = g.speed * 3.6f;
+    return *kmh >= RIDEAWAY_KMH;
+}
+
+static float left_s(uint64_t now)
+{
+    return O->deadline_ns > now ? (float)((double)(O->deadline_ns - now) * 1e-9) : 0.0f;
+}
 
 static rs_incident_t *cur_inc(void)
 {
@@ -168,7 +190,9 @@ static void take_mail(void)
     O->kind = m.ev.kind;
     if (m.ev.verdict == DV_CRASH) {
         O->state = SOS_COUNTDOWN;
+        O->deadline_ns = rt_now_ns() + (uint64_t)O->countdown_s * 1000000000ULL;
         O->remaining_s = (float)O->countdown_s;
+        away_s = 0;
         snprintf(O->headline, sizeof(O->headline), "%s detected - %.0f km/h, %.1f g. Help in %d s unless the rider cancels.",
                  kind_word(m.ev.kind), m.ev.speed_before_kmh, m.ev.peak_g, O->countdown_s);
         still_s = 0;
@@ -191,7 +215,8 @@ static void dispatch_now(const char *why)
 {
     rs_incident_t *I = cur_inc();
     O->state = SOS_DISPATCHED;
-    since_dispatch = 0;
+    O->followup_ns = rt_now_ns() + (uint64_t)(FOLLOWUP_S * 1e9);
+    away_s = 0;
     if (I) I->outcome = 2;
     char line[160], tail[120];
     if (I) {
@@ -219,10 +244,26 @@ static void tick(void)
             snprintf(O->headline, sizeof(O->headline), "%s", S->link.connected ? "Armed - riding" : "Armed - waiting for sensors");
         }
         break;
-    case SOS_COUNTDOWN:
-        O->remaining_s -= 0.1f;
+    case SOS_COUNTDOWN: {
+        /* time left comes from the deadline, not from counting ticks: a late tick or a
+         * restarted sosd cannot make the rider wait longer for help */
+        uint64_t now = rt_now_ns();
+        O->remaining_s = left_s(now);
         if (S->det.motion_g < 0.03f) still_s += 0.1f; else still_s = 0;
-        if (O->remaining_s <= 0.0f) {
+        float kmh = 0;
+        away_s = ridden_again(&kmh) ? away_s + 0.1f : 0.0f;
+        if (away_s >= RIDEAWAY_S) {
+            /* a rider who lifts the bike and rides off at 10+ km/h is able to ride: most often
+             * a low-speed drop where nobody pressed I'M OK */
+            rs_incident_t *I = cur_inc();
+            O->state = SOS_RESOLVED;
+            resolved_left = 8.0f;
+            O->auto_cancels++;
+            if (I) I->outcome = 1;
+            snprintf(O->headline, sizeof(O->headline), "Rider rode away at %.0f km/h with %.0f s left - no call made.",
+                     kmh, O->remaining_s);
+            rs_event(S, 1, "sosd", "countdown ended: bike ridden again at %.0f km/h (%.1f s left)", kmh, O->remaining_s);
+        } else if (now >= O->deadline_ns) {
             O->remaining_s = 0;
             char why[120];
             snprintf(why, sizeof(why), "No response for %d s%s", O->countdown_s,
@@ -230,14 +271,24 @@ static void tick(void)
             dispatch_now(why);
         }
         break;
-    case SOS_DISPATCHED:
-        since_dispatch += 0.1f;
-        if (since_dispatch >= FOLLOWUP_S) {
-            since_dispatch = 0;
-            rs_incident_t *I = cur_inc();
+    }
+    case SOS_DISPATCHED: {
+        uint64_t now = rt_now_ns();
+        float kmh = 0;
+        away_s = ridden_again(&kmh) ? away_s + 0.1f : 0.0f;
+        rs_incident_t *I = cur_inc();
+        if (away_s >= RIDEAWAY_S && O->moving_note != O->cur_id) {
+            /* help is already called: do not cancel it, but tell the contacts */
+            O->moving_note = O->cur_id;
+            char tail[96];
+            snprintf(tail, sizeof(tail), "The bike is being ridden at %.0f km/h. Call the rider to confirm.", kmh);
+            outbox("UPDATE, bike moving again", I, tail);
+        } else if (now >= O->followup_ns) {
+            O->followup_ns = now + (uint64_t)(FOLLOWUP_S * 1e9);
             outbox("UPDATE, still no response", I, "Live location follows.");
         }
         break;
+    }
     case SOS_NOTICE:
         notice_left -= 0.1f;
         if (notice_left <= 0) O->state = SOS_ARMED;
@@ -427,6 +478,7 @@ static int io_write(resmgr_context_t *ctp, io_write_t *msg, RESMGR_OCB_T *ocb)
         const char *by = who[0] ? who : "rider";
         rs_incident_t *I = cur_inc();
         if (O->state == SOS_COUNTDOWN) {
+            O->remaining_s = left_s(rt_now_ns());
             O->state = SOS_RESOLVED;
             resolved_left = 8.0f;
             if (I) I->outcome = 1;
@@ -520,7 +572,12 @@ int main(int argc, char **argv)
     pthread_mutex_lock(&lk);
     rs_seq_begin(&O->seq);
     if (O->countdown_s < 5 || O->countdown_s > 60) O->countdown_s = 15;
-    if (O->state == SOS_DISPATCHED) since_dispatch = 0;
+    if (O->state == SOS_COUNTDOWN && O->deadline_ns == 0) {
+        O->deadline_ns = rt_now_ns() + (uint64_t)(O->remaining_s * 1e9f);
+    }
+    if (O->state == SOS_DISPATCHED && O->followup_ns == 0) {
+        O->followup_ns = rt_now_ns() + (uint64_t)(FOLLOWUP_S * 1e9);
+    }
     O->pid = getpid();
     O->chid = chid;
     rs_seq_end(&O->seq);

@@ -17,7 +17,7 @@
 
 #define RS_SHM       "/ridersos"
 #define RS_MAGIC     0x52534f53u        /* "RSOS" */
-#define RS_VERSION   4
+#define RS_VERSION   5
 #define RS_SOS_DEV   "/dev/sos"
 #define RS_DATA      "/data/ridersos"
 
@@ -102,6 +102,7 @@ typedef struct {
     float tick_max_us;       /* worst tick execution time */
     float jitter_max_us;     /* worst timer wake-up lateness */
     uint32_t n_triggers, n_crash, n_tipover, n_reject;
+    uint32_t n_realign;      /* mount re-learned (sensor moved / dropped) */
     det_event_t last;        /* last decided incident */
     uint64_t last_seq;
 } rs_det_t;
@@ -118,6 +119,19 @@ typedef struct {
     float gps_acc;
     int gps_fix;
 } rs_mail_t;
+
+/* crashd checkpoint (writer: crashd). The whole detector state after every tick, in two slots
+ * written alternately, so a restarted crashd continues the same incident from where the old
+ * one stopped instead of starting blind. */
+typedef struct {
+    volatile uint32_t seq;   /* seqlock: odd while being written */
+    uint32_t valid;
+    uint64_t gen;            /* increments with every write; the newer valid slot wins */
+    uint32_t epoch;          /* sensor source the state belongs to */
+    uint32_t pad;
+    uint64_t rd, gd;         /* next sample / GNSS fix to process */
+    det_t det;
+} rs_ckpt_t;
 
 enum sos_state { SOS_ARMED = 0, SOS_OBSERVING, SOS_COUNTDOWN, SOS_DISPATCHED, SOS_RESOLVED,
                  SOS_NOTICE, SOS_OFFLINE };
@@ -161,6 +175,11 @@ typedef struct {
     float last_sos_us;       /* verdict -> sosd */
     char chain[65];          /* SHA-256 of the last black box (hash chain head) */
     rs_hist_t sos_lat;
+    /* deadlines on CLOCK_MONOTONIC (ns): late ticks or a sosd restart cannot stretch them */
+    uint64_t deadline_ns;    /* COUNTDOWN: help is called at this time */
+    uint64_t followup_ns;    /* DISPATCHED: next "still no response" update */
+    uint32_t moving_note;    /* incident id for which "bike moving again" was sent */
+    uint32_t auto_cancels;   /* countdowns ended because the rider rode away */
 } rs_sos_t;
 
 typedef struct {
@@ -215,6 +234,9 @@ typedef struct {
     rs_hist_t det_lat;       /* crashd: sample rx -> processed, us */
     rs_hist_t shadow_lat;
     rs_mail_t mail;
+    rs_ckpt_t ckpt[2];       /* crashd */
+    uint32_t ckpt_restores;  /* crashd: restores without 5 s of healthy running in between */
+    uint32_t ckpt_used;      /* crashd: times a restart continued from a checkpoint */
     rs_sos_t sos;
     rs_proc_t proc[PROC_N];  /* writer watchd (hb: each process) */
     rs_info_t info;

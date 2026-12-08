@@ -1,6 +1,24 @@
 Poly Haven assets, CC0 1.0 (https://polyhaven.com/license)
-  sky_2k.hdr        Kloppenheim 02 HDRI   https://polyhaven.com/a/kloppenheim_02
+  sky_day_2k.hdr    Kloofendal 48d Partly Cloudy (Pure Sky)  https://polyhaven.com/a/kloofendal_48d_partly_cloudy_puresky
   asphalt_*.jpg     Asphalt 02            https://polyhaven.com/a/asphalt_02
   grass_diff.jpg    Aerial Grass Rock     https://polyhaven.com/a/aerial_grass_rock
   pave_diff.jpg     Concrete Pavement     https://polyhaven.com/a/concrete_pavement
-three.js RGBELoader (MIT, see ../THREE-LICENSE.txt)
+
+3D models by vinish.dev (https://vinish.dev/free-3d-models/), CC BY 4.0
+(https://creativecommons.org/licenses/by/4.0/). Materials recoloured at run time
+(rider's clothing, helmet added); geometry unchanged.
+  bike_street.glb   "Street Motorcycle"
+  rider_man.glb     "Casual Man"
+  bld_apart1.glb    "Apartment Block 01"
+  bld_apart2.glb    "Apartment Block 02"
+  streetlight.glb   "Street Light"
+  signal.glb        "Traffic Signal"
+  hydrant.glb       "Fire Hydrant"
+  bin.glb           "Litter Bin"
+  busstop.glb       "Bus Stop"
+  bollard.glb       "Street Bollard"
+  tree_oak.glb      "Oak Tree"
+  tree_young.glb    "Young Staked Tree"
+  bush.glb          "Round Bush"
+
+three.js RGBELoader, GLTFLoader and post-processing modules (MIT, see ../THREE-LICENSE.txt)

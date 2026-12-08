@@ -35,6 +35,9 @@ static const sim_info_t INFO[SC_COUNT] = {
     { "getup",      "Slide-out, rider lifts the bike after 15 s",      EX_ALERT },
     { "slowfall",   "Low-speed fall in a U-turn (6-14 km/h)",          EX_ALERT },
     { "offmount",   "Phone falls off its mount while riding",          EX_MOUNT },
+    { "remount",    "Rider turns the phone in its mount while riding", EX_SILENT },
+    { "gpsglitch",  "Parked bike falls over, GNSS speed glitch",       EX_NOTIFY },
+    { "pickup",     "Low-speed drop, rider lifts the bike and rides off", EX_ALERT },
 };
 
 const sim_info_t *sim_info(int scn)
@@ -161,6 +164,19 @@ void sim_init(sim_t *s, int scn, uint32_t seed)
     case SC_ROUGH: s->t_end = s->t_event + 22.0; break;
     case SC_LOWSIDE_NOGPS: s->gps_fix_allowed = 0; break;
     case SC_GETUP: s->t_end = s->t_event + 32.0; break;
+    case SC_PICKUP:
+        s->v_cruise = urand(s, 6.0f, 14.0f) / 3.6f;
+        s->phi_lean = urand(s, 10.0f, 20.0f) * DEG2RAD;
+        s->pick_s = urand(s, 3.0f, 5.0f);
+        s->t_end = s->t_event + 30.0;
+        break;
+    case SC_REMOUNT:
+        s->t_end = s->t_event + 24.0;
+        break;
+    case SC_GPSGLITCH:
+        s->glitch_kmh = urand(s, 8.0f, 25.0f);
+        s->t_end = s->t_event + 28.0;
+        break;
     case SC_DROP: case SC_STAND: case SC_TIPOVER: case SC_REAREND: case SC_HARDBRAKE:
         s->t_end = s->t_event + 28.0;
         break;
@@ -220,7 +236,7 @@ static void script(sim_t *s)
             /* ordinary roads: mostly straight, with discrete turns (lean into the turn and out) */
             int force = tt >= s->t_event && !s->in_turn &&
                         (scn == SC_LOWSIDE || scn == SC_LOWSIDE_NOGPS || scn == SC_GETUP ||
-                         scn == SC_SLOWFALL || scn == SC_HIGHSIDE);
+                         scn == SC_SLOWFALL || scn == SC_HIGHSIDE || scn == SC_PICKUP);
             if (!s->in_turn && (tt >= s->next_turn || force)) {
                 s->in_turn = 1;
                 s->turn_t0 = tt;
@@ -267,6 +283,7 @@ static void script(sim_t *s)
         case SC_DROP:
         case SC_STAND:
         case SC_TIPOVER:
+        case SC_GPSGLITCH:
         case SC_REAREND:
             s->p[2] = scn == SC_HARDBRAKE ? -urand(s, 0.8f, 1.1f) * G : -urand(s, 0.35f, 0.6f) * G;
             enter(s, P_BRAKE);
@@ -275,6 +292,7 @@ static void script(sim_t *s)
         case SC_LOWSIDE_NOGPS:
         case SC_GETUP:
         case SC_SLOWFALL:
+        case SC_PICKUP:
             /* wait until the bike is well into a corner */
             if (s->in_turn && fabsf(s->phi) > 0.8f * fabsf(s->turn_lean)) {
                 start_fall(s, (s->phi > 0 ? 1.0f : -1.0f) * urand(s, 1.5f, 3.0f));
@@ -297,6 +315,21 @@ static void script(sim_t *s)
             add_imp(s, tt, urand(s, 0.04f, 0.08f), urand(s, 10.0f, 25.0f), -1, urand(s, -0.3f, 0.3f), 0.1f);
             s->p[5] = s->v * urand(s, 0.1f, 0.3f);    /* speed left after the hit */
             enter(s, P_EVENT);
+            break;
+        case SC_REMOUNT:
+            if (!s->r_on && s->p[7] == 0.0f) {
+                /* one hand on the bars, the other turns the phone 30-120 deg in 0.6-2 s; the
+                 * bike keeps going and the turns go on */
+                s->p[7] = 1.0f;
+                s->r_on = 1;
+                memcpy(s->M0, s->M, sizeof(s->M0));
+                rand_unit(s, s->rax);
+                s->rang = urand(s, 30.0f, 120.0f) * DEG2RAD;
+                s->rdur = urand(s, 0.6f, 2.0f);
+                s->r_t0 = tt;
+                add_imp(s, tt, 0.05f, urand(s, 0.8f, 2.0f), urand(s, -1, 1), urand(s, -1, 1), 1);
+                add_imp(s, tt + s->rdur, 0.04f, urand(s, 0.8f, 2.0f), urand(s, -1, 1), urand(s, -1, 1), 1);
+            }
             break;
         case SC_OFFMOUNT:
             s->mode = 2;
@@ -324,14 +357,15 @@ static void script(sim_t *s)
         s->v = 0; s->a_long = 0;
         if (scn == SC_RIDE && el > 4.0f) { enter(s, P_ACCEL); break; }
         if (scn == SC_HARDBRAKE) break;
-        if (scn == SC_STAND || scn == SC_TIPOVER) {
+        if (scn == SC_STAND || scn == SC_TIPOVER || scn == SC_GPSGLITCH) {
             /* roll onto the side stand */
             if (s->mode == 0) { s->mode = 1; s->rho = 0; s->th = 0; s->rhod = 0; s->s_norm = 1.0f; s->vib_g = 0.01f; }
             float target = 12.0f * DEG2RAD;
             if (s->rho < target) s->rho += 0.25f * DT;
-            if (scn == SC_TIPOVER && el > s->p[6] + 3.0f) {
+            if ((scn == SC_TIPOVER || scn == SC_GPSGLITCH) && el > s->p[6] + 3.0f) {
                 s->rhod = 0.05f;
                 s->s_norm = 0.7f;
+                s->t_fall = s->t;
                 enter(s, P_FALL);
             }
             break;
@@ -416,7 +450,7 @@ static void script(sim_t *s)
         break;
     case P_REST:
         s->vib_g = 0.005f;
-        if (scn == SC_GETUP && el > 15.0f) {
+        if ((scn == SC_GETUP && el > 15.0f) || (scn == SC_PICKUP && el > s->pick_s)) {
             s->rhod = (s->rho > 0 ? -1.0f : 1.0f) * 0.8f;
             enter(s, P_LIFT);
         }
@@ -495,6 +529,21 @@ static void physics(sim_t *s)
     s->lat += (double)s->v * cos(s->heading) * DT / 111320.0;
     s->lon += (double)s->v * sin(s->heading) * DT / (111320.0 * 0.974);
     s->t += DT;
+    if (s->r_on) {
+        /* mount turning: M = R(axis, angle(t)) * M0, smooth start and stop */
+        float x = (float)((s->t - s->r_t0) / s->rdur);
+        if (x >= 1.0f) { x = 1.0f; s->r_on = 0; }
+        float f = x * x * (3.0f - 2.0f * x);
+        s->rrate = s->r_on ? s->rang * 6.0f * x * (1.0f - x) / s->rdur : 0.0f;
+        float a = s->rang * f, c = cosf(a), sn = sinf(a), k = 1.0f - c;
+        float ux = s->rax[0], uy = s->rax[1], uz = s->rax[2];
+        float R[9] = { c + ux * ux * k,      ux * uy * k - uz * sn, ux * uz * k + uy * sn,
+                       uy * ux * k + uz * sn, c + uy * uy * k,      uy * uz * k - ux * sn,
+                       uz * ux * k - uy * sn, uz * uy * k + ux * sn, c + uz * uz * k };
+        for (int i = 0; i < 3; i++)
+            for (int j = 0; j < 3; j++)
+                s->M[i * 3 + j] = R[i * 3] * s->M0[j] + R[i * 3 + 1] * s->M0[3 + j] + R[i * 3 + 2] * s->M0[6 + j];
+    }
     /* speed history for GNSS lag, every 0.1 s */
     if (((unsigned)(s->t * 1000.0 + 0.5)) % 100u == 0u) {
         s->gps_hist[s->gh % 64u] = s->v;
@@ -553,6 +602,9 @@ static void sense(sim_t *s, sim_out_t *o)
     } else {
         mulv(s->M, fb, fd);
         mulv(s->M, wb, wd);
+        if (s->rrate != 0.0f) {
+            for (int i = 0; i < 3; i++) wd[i] += s->rax[i] * s->rrate;   /* device turning in its mount */
+        }
     }
     float lim = s->range_g * G;
     for (int i = 0; i < 3; i++) {
@@ -575,6 +627,10 @@ int sim_next(sim_t *s, sim_out_t *o)
             unsigned back = 8u;
             float v = s->gh > back ? s->gps_hist[(s->gh - 1u - back) % 64u] : s->v;
             v += 0.25f * gauss(s);
+            if (s->scn == SC_GPSGLITCH && !s->glitch_done && s->t_fall > 0.0 && s->t >= s->t_fall - 0.3) {
+                v = s->glitch_kmh / 3.6f;          /* multipath: one fix with a false speed */
+                s->glitch_done = 1;
+            }
             o->speed = v < 0 ? 0 : v;
             o->fix = s->gps_fix_allowed && s->t > 1.0;
             o->lat = s->lat;

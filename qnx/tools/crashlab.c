@@ -49,7 +49,7 @@ static uint64_t hist[HBINS + 1];
 typedef struct {
     int runs, pass, alerts, notifies, rejects;
     double sum_decide, max_decide;    /* s from trigger to verdict (alerts only) */
-    int kinds[9];
+    int kinds[DK_MOUNT + 1];
 } res_t;
 
 static double pct(double p, uint64_t total)
@@ -89,6 +89,7 @@ int main(int argc, char **argv)
     int side_ok = 0, side_n = 0, side_unknown = 0;
     static int sc_side[SC_COUNT][3];            /* ok, wrong, unknown */
     static double sc_lse[SC_COUNT], sc_lmax[SC_COUNT];
+static int sc_realign[SC_COUNT];             /* runs in which the mount was learned again */
     static uint64_t sc_ln[SC_COUNT];
     uint64_t t_start = cyc();
     static sim_t sim;
@@ -116,7 +117,10 @@ int main(int argc, char **argv)
                 double us = (double)dc * 1e6 / cs;
                 int b = (int)(us * 10.0);
                 hist[b > HBINS ? HBINS : b]++;
-                if (det.lean_src == 0 && sim.mode == 0 && sim.v > 5.0f && det.state == DS_RIDING) {
+                /* lean truth is the bike's; after the sensor turned in its mount (remount) the
+                 * comparison only means something once the mount is learned again */
+                int mount_moved = sc == SC_REMOUNT && sim.t >= sim.r_t0 && sim.r_t0 > 0.0 && det.n_realign == 0;
+                if (det.lean_src == 0 && sim.mode == 0 && sim.v > 5.0f && det.state == DS_RIDING && !mount_moved) {
                     double e = det.lean_deg - sim.phi * 57.29578;
                     lean_se += e * e;
                     lean_n++;
@@ -141,6 +145,7 @@ int main(int argc, char **argv)
                 else if (v == DV_REJECT) rej++;
             }
             res_t *x = &R[sc];
+            if (det.n_realign) sc_realign[sc]++;
             x->runs++;
             x->rejects += rej;
             if (crash) {
@@ -196,8 +201,9 @@ int main(int argc, char **argv)
            p50, p999, wmax, (unsigned long long)steps);
     if (verbose) {
         for (int sc = 0; sc < SC_COUNT; sc++) {
-            printf("  %-10s lean rms %5.1f max %5.1f | side ok %d wrong %d unknown %d\n", sim_info(sc)->id,
-                   sc_ln[sc] ? sqrt(sc_lse[sc] / sc_ln[sc]) : 0.0, sc_lmax[sc], sc_side[sc][0], sc_side[sc][1], sc_side[sc][2]);
+            printf("  %-10s lean rms %5.1f max %5.1f | side ok %d wrong %d unknown %d | mount re-learned in %d runs\n",
+                   sim_info(sc)->id, sc_ln[sc] ? sqrt(sc_lse[sc] / sc_ln[sc]) : 0.0, sc_lmax[sc],
+                   sc_side[sc][0], sc_side[sc][1], sc_side[sc][2], sc_realign[sc]);
         }
     }
     double lean_rms = lean_n ? sqrt(lean_se / (double)lean_n) : 0.0;

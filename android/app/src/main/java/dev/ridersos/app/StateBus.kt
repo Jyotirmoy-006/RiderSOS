@@ -28,6 +28,30 @@ object StateBus {
     @Volatile var smsLast = ""
     @Volatile var recording: String? = null
     @Volatile var riding = false
+
+    // ride track for the map: metres east / north of the first fix of the ride
+    private val track = ArrayList<FloatArray>()
+    private var lat0 = 0.0
+    private var lon0 = 0.0
+    @Volatile var bearing = 0f              // degrees, direction of travel
+    @Volatile var hasFix = false
+
+    fun resetTrack() = synchronized(track) { track.clear(); hasFix = false }
+
+    fun addFix(lat: Double, lon: Double, bearingDeg: Float?) = synchronized(track) {
+        if (!hasFix) { lat0 = lat; lon0 = lon; hasFix = true }
+        val x = ((lon - lon0) * 111320.0 * Math.cos(Math.toRadians(lat0))).toFloat()
+        val y = ((lat - lat0) * 110540.0).toFloat()
+        val last = track.lastOrNull()
+        if (last == null || Math.hypot((x - last[0]).toDouble(), (y - last[1]).toDouble()) > 1.5) {
+            if (last != null && bearingDeg == null) bearing = Math.toDegrees(Math.atan2((x - last[0]).toDouble(), (y - last[1]).toDouble())).toFloat()
+            track.add(floatArrayOf(x, y))
+            if (track.size > 3000) track.removeAt(0)
+        }
+        if (bearingDeg != null) bearing = bearingDeg
+    }
+
+    fun trackCopy(): List<FloatArray> = synchronized(track) { ArrayList(track) }
 }
 
 object UnitState {

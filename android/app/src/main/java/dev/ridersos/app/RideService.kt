@@ -116,6 +116,7 @@ class RideService : Service(), SensorEventListener, LocationListener, UnitLink.L
         if (Build.VERSION.SDK_INT >= 29) startForeground(NOTIF_RIDE, n, ServiceInfo.FOREGROUND_SERVICE_TYPE_LOCATION)
         else startForeground(NOTIF_RIDE, n)
         StateBus.riding = true
+        StateBus.resetTrack()
         val pm = getSystemService(POWER_SERVICE) as PowerManager
         wake = pm.newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "ridersos:ride").apply { acquire(12 * 3600 * 1000L) }
 
@@ -211,6 +212,7 @@ class RideService : Service(), SensorEventListener, LocationListener, UnitLink.L
         rec?.let { try { it.write(line); it.newLine() } catch (_: Exception) {} }
         StateBus.gpsAcc = acc
         StateBus.gpsSpeedKmh = sp * 3.6f
+        StateBus.addFix(l.latitude, l.longitude, if (l.hasBearing() && sp > 1.5f) l.bearing else null)
     }
 
     @Deprecated("needed below API 29")

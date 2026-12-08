@@ -21,7 +21,7 @@ enum sim_expect { EX_SILENT = 0, EX_ALERT = 1, EX_NOTIFY = 2, EX_MOUNT = 3 };
 enum sim_scn {
     SC_RIDE = 0, SC_CORNERS, SC_POTHOLE, SC_BUMP, SC_ROUGH, SC_HARDBRAKE, SC_DROP, SC_STAND,
     SC_TIPOVER, SC_LOWSIDE, SC_HIGHSIDE, SC_COLLISION, SC_REAREND, SC_LOWSIDE_NOGPS,
-    SC_GETUP, SC_SLOWFALL, SC_OFFMOUNT, SC_COUNT
+    SC_GETUP, SC_SLOWFALL, SC_OFFMOUNT, SC_REMOUNT, SC_GPSGLITCH, SC_PICKUP, SC_COUNT
 };
 
 typedef struct {
@@ -75,6 +75,16 @@ typedef struct {
     unsigned gh;
     double lat, lon, heading;
     int gps_fix_allowed;
+    /* SC_REMOUNT: the device turns in its mount while riding (rider re-seats the phone) */
+    float M0[9], rax[3], rang, rdur, rrate;
+    double r_t0;
+    int r_on;
+    /* SC_GPSGLITCH: one GNSS fix with a false speed (multipath) next to a parked tip-over */
+    float glitch_kmh;
+    int glitch_done;
+    double t_fall;
+    /* SC_PICKUP: seconds on the ground before the rider lifts the bike */
+    float pick_s;
 } sim_t;
 
 const sim_info_t *sim_info(int scn);

@@ -224,7 +224,7 @@ select{background:#1a1d24;color:var(--text);border:1px solid var(--line2);paddin
      <canvas id="scene"></canvas>
      <div class="hud">
        <div class="tl"><span class="chip s6" id="hud-state"><i></i><span>OFFLINE</span></span><span class="chip small" id="hud-src">-</span></div>
-       <div class="note3d" id="hud-note">3D replay of the unit's telemetry<br>scenario course &middot; dusk</div>
+       <div class="note3d" id="hud-note">3D view of the unit's telemetry<br>simulator course &middot; city street</div>
        <div class="cd" id="hud-cd"><div class="ring" id="hud-ring" style="--p:100"><b id="hud-sec">15</b></div><div class="t">CRASH DETECTED</div><div class="s">Calling for help unless the rider taps I'M OK</div></div>
        <div class="dash">
          <div><canvas id="g-lean"></canvas></div>
@@ -828,7 +828,6 @@ if (tabQ) setTimeout(() => document.querySelector(`nav button[data-t="${tabQ}"]`
 </script>
 <script type="module">
 import * as RS3D from './scene3d.js';
-if (new URLSearchParams(location.search).has('debug3d')) window.RS3D_DEBUG = 1;
 const demo = !!window.RIDERSOS_DEMO || new URLSearchParams(location.search).has('demo');
 try { RS3D.init(document.getElementById('scene'), {courseUrl: demo ? 'demo/course.json' : 'course.json'}); window.RS3D = RS3D; }
 catch (e) { document.getElementById('hud-note').textContent = '3D view needs WebGL: ' + e.message; }

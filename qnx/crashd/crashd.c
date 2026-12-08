@@ -9,8 +9,12 @@
  * imud and being judged. A verdict goes into the shared incident mailbox and a pulse wakes
  * sosd at this thread's priority - no blocking call anywhere in the loop.
  *
- * Restart-safe: after a kill, watchd starts a new crashd that replays the last 4 s of the
- * shared sample ring to re-learn the mount before going live, so there is no blind spot.
+ * Restart-safe: after every tick crashd checkpoints its whole detector state and its position
+ * in the sample ring into shared memory (two alternating slots). After a kill, watchd starts a
+ * new crashd that continues from the checkpoint and processes the samples that arrived in the
+ * meantime, so an incident that was being observed is still decided. Without a usable
+ * checkpoint (first start, new sensor source, 3 failed restores in a row) it replays the last
+ * 4 s of the ring, and reports a crash decided during that replay.
  *
  * -S runs the identical detector as a "shadow" at ordinary priority (12, same as the
  * infotainment stack). It never raises alerts; it exists to show what the same code does
@@ -19,6 +23,7 @@
  * SPDX-License-Identifier: MIT
  */
 #include <errno.h>
+#include <math.h>
 #include <signal.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -33,9 +38,90 @@ static int shadow;
 static slog2_buffer_t slog_buf;
 static int slog_ok;
 
+static int sos_coid = -1, sos_pid = 0, sos_chid = -1;
+
 static float cyc_us(uint64_t dc)
 {
     return (float)((double)dc * 1e6 / (double)cps);
+}
+
+/* hand a verdict to sosd: mailbox in shared memory + a pulse at our priority */
+static void publish(const det_event_t *ev, uint64_t rx_cyc, uint32_t epoch, int prio, const char *tag)
+{
+    rs_mail_t *M = &S->mail;
+    rs_gps_t g = S->gring[(S->ghead ? S->ghead - 1 : 0) % RS_GRING];
+    rs_seq_begin(&M->seq);
+    M->id++;
+    M->ev = *ev;
+    M->sample_rx_cyc = rx_cyc;
+    M->epoch = epoch;
+    M->lat = g.lat;
+    M->lon = g.lon;
+    M->gps_acc = g.acc;
+    M->gps_fix = g.fix;
+    M->decide_cyc = ClockCycles();
+    rs_seq_end(&M->seq);
+    if (S->sos.pid != sos_pid || S->sos.chid != sos_chid || sos_coid < 0) {
+        if (sos_coid >= 0) ConnectDetach(sos_coid);
+        sos_pid = S->sos.pid;
+        sos_chid = S->sos.chid;
+        sos_coid = sos_pid > 0 ? ConnectAttach(0, sos_pid, sos_chid, _NTO_SIDE_CHANNEL, 0) : -1;
+    }
+    if (sos_coid < 0 || MsgSendPulse(sos_coid, prio, 1, (int)M->id) == -1) {
+        /* sosd is down: watchd restarts it and it reads the mailbox on start-up */
+        rs_event(S, 3, tag, "sosd unreachable - incident %u parked in the mailbox", M->id);
+        if (sos_coid >= 0) { ConnectDetach(sos_coid); sos_coid = -1; }
+    }
+}
+
+/* the mailbox already holds this incident (same source, same trigger time) */
+static int already_reported(const det_event_t *ev, uint32_t epoch)
+{
+    return S->mail.id != 0 && S->mail.epoch == epoch &&
+           fabsf(S->mail.ev.t_trigger - ev->t_trigger) < 1.0f;
+}
+
+/*
+ * Continue from the checkpoint the previous crashd left in shared memory: same detector state,
+ * same position in the sample ring. An incident that was being observed when crashd died is
+ * decided by this process as if nothing happened.
+ */
+static int restore(det_t *d, uint32_t *epoch, uint64_t *rd, uint64_t *gd, uint64_t *gen)
+{
+    static rs_ckpt_t c[2];
+    int ok[2] = { 0, 0 };
+    *gen = 0;
+    for (int k = 0; k < 2; k++) {
+        uint32_t s1 = S->ckpt[k].seq;
+        __sync_synchronize();
+        memcpy(&c[k], (const void *)&S->ckpt[k], sizeof(c[k]));
+        __sync_synchronize();
+        ok[k] = !(s1 & 1) && S->ckpt[k].seq == s1 && c[k].valid;
+        if (ok[k] && c[k].gen > *gen) *gen = c[k].gen;
+    }
+    if (S->ckpt_restores >= 3) {
+        /* the last restarts all came back from the checkpoint and died again: the saved state
+         * may be what kills us. Start clean. */
+        rs_event(S, 2, "crashd", "%u restarts from the checkpoint in a row - starting clean", S->ckpt_restores);
+        S->ckpt_restores = 0;
+        return 0;
+    }
+    int k = ok[0] && ok[1] ? (c[0].gen > c[1].gen ? 0 : 1) : ok[0] ? 0 : ok[1] ? 1 : -1;
+    if (k < 0) return 0;
+    const rs_ckpt_t *b = &c[k];
+    uint64_t h = S->head, gh = S->ghead;
+    if (b->epoch != S->link.epoch || b->rd > h || h - b->rd > RS_RING - 64 || b->gd > gh ||
+        b->det.state < DS_CALIB || b->det.state > DS_DOWN || !isfinite(b->det.tilt_deg) ||
+        !isfinite(b->det.g_ref[0]) || !isfinite(b->det.amag_mean)) {
+        return 0;
+    }
+    *d = b->det;
+    *epoch = b->epoch;
+    *rd = b->rd;
+    *gd = gh - b->gd > RS_GRING ? gh - RS_GRING : b->gd;
+    S->ckpt_restores++;
+    S->ckpt_used++;
+    return 1;
 }
 
 static void slog(const char *fmt, ...)
@@ -104,9 +190,16 @@ int main(int argc, char **argv)
     det_init(&det, NULL);
     uint32_t epoch = S->link.epoch;
     uint64_t rd = S->head, gd = S->ghead;
+    uint64_t ck_gen = 0;
 
-    /* warm start: replay the last 4 s of this source from shared memory (no verdicts) */
-    {
+    if (!shadow && restore(&det, &epoch, &rd, &gd, &ck_gen)) {
+        /* the main loop processes the samples that arrived while no crashd was running */
+        rs_event(S, 1, tag, "%s up (prio %d, pid %d): continuing from the checkpoint, state %s, %llu samples to catch up",
+                 tag, prio, getpid(), det_state_name(det.state), (unsigned long long)(S->head - rd));
+    } else {
+        /* cold start: replay the last 4 s of this source from shared memory to learn the mount.
+         * A crash or tip-over decided during the replay is real and is reported, unless the
+         * mailbox already has it. */
         uint64_t h = S->head;
         uint64_t back = (uint64_t)(4.0f * (S->link.rate_hz > 50.0f ? S->link.rate_hz : 400.0f));
         if (back > RS_RING - 256) back = RS_RING - 256;
@@ -120,9 +213,13 @@ int main(int argc, char **argv)
         for (uint64_t i = from; i < h; i++) {
             rs_sample_t *s = &S->ring[i % RS_RING];
             if (s->epoch != epoch) continue;
-            det_event_t tmp;
-            (void)det_step(&det, s->t, s->a, s->w, &tmp);
+            det_event_t ev;
+            int v = det_step(&det, s->t, s->a, s->w, &ev);
             n++;
+            if (!shadow && (v == DV_CRASH || v == DV_TIPOVER) && !already_reported(&ev, epoch)) {
+                rs_event(S, 3, tag, "%s found during start-up replay: %s", det_verdict_name(v), ev.reason);
+                publish(&ev, s->rx_cyc, epoch, prio, tag);
+            }
         }
         rd = h;
         gd = S->ghead;
@@ -136,7 +233,7 @@ int main(int argc, char **argv)
     D->running = 1;
     rs_seq_end(&D->seq);
 
-    int sos_coid = -1, sos_pid = 0, sos_chid = -1;
+    uint64_t live_ticks = 0;
     uint64_t prev_tick = 0;
     uint64_t period = cps / 1000;
     float peak_hold = 0.0f;
@@ -207,31 +304,7 @@ int main(int argc, char **argv)
             if (shadow) {
                 continue;
             }
-            /* hand the verdict to sosd: mailbox in shared memory + a pulse at our priority */
-            rs_mail_t *M = &S->mail;
-            rs_gps_t g = S->gring[(S->ghead ? S->ghead - 1 : 0) % RS_GRING];
-            rs_seq_begin(&M->seq);
-            M->id++;
-            M->ev = ev;
-            M->sample_rx_cyc = s->rx_cyc;
-            M->epoch = s->epoch;
-            M->lat = g.lat;
-            M->lon = g.lon;
-            M->gps_acc = g.acc;
-            M->gps_fix = g.fix;
-            M->decide_cyc = ClockCycles();
-            rs_seq_end(&M->seq);
-            if (S->sos.pid != sos_pid || S->sos.chid != sos_chid || sos_coid < 0) {
-                if (sos_coid >= 0) ConnectDetach(sos_coid);
-                sos_pid = S->sos.pid;
-                sos_chid = S->sos.chid;
-                sos_coid = sos_pid > 0 ? ConnectAttach(0, sos_pid, sos_chid, _NTO_SIDE_CHANNEL, 0) : -1;
-            }
-            if (sos_coid < 0 || MsgSendPulse(sos_coid, prio, 1, (int)M->id) == -1) {
-                /* sosd is down: watchd restarts it and it reads the mailbox on start-up */
-                rs_event(S, 3, tag, "sosd unreachable - incident %u parked in the mailbox", M->id);
-                if (sos_coid >= 0) { ConnectDetach(sos_coid); sos_coid = -1; }
-            }
+            publish(&ev, s->rx_cyc, s->epoch, prio, tag);
             rs_event(S, v == DV_CRASH ? 3 : v == DV_TIPOVER ? 2 : 0, tag, "%s: %s",
                      det_verdict_name(v), ev.reason);
         }
@@ -265,7 +338,23 @@ int main(int argc, char **argv)
         D->n_crash = det.n_crash;
         D->n_tipover = det.n_tipover;
         D->n_reject = det.n_reject;
+        D->n_realign = det.n_realign;
         rs_seq_end(&D->seq);
+        if (!shadow) {
+            /* checkpoint: the alternate slot, so a crash mid-write leaves the other one intact */
+            rs_ckpt_t *C = &S->ckpt[(ck_gen + 1) & 1];
+            rs_seq_begin(&C->seq);
+            C->valid = 1;
+            C->gen = ++ck_gen;
+            C->epoch = epoch;
+            C->rd = rd;
+            C->gd = gd;
+            C->det = det;
+            rs_seq_end(&C->seq);
+            if (++live_ticks == 5000) {
+                S->ckpt_restores = 0;          /* 5 s of healthy running: the state is good */
+            }
+        }
         P->hb++;
     }
     return EXIT_SUCCESS;

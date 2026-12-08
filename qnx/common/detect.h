@@ -30,7 +30,7 @@ enum det_state   { DS_CALIB = 0, DS_RIDING = 1, DS_OBSERVE = 2, DS_DOWN = 3 };
 enum det_trigger { DT_NONE = 0, DT_IMPACT = 1, DT_FREEFALL = 2, DT_ROLL = 3, DT_TILT = 4 };
 enum det_kind    { DK_NONE = 0, DK_LOWSIDE = 1, DK_HIGHSIDE = 2, DK_COLLISION = 3,
                    DK_IMPACT_LOW_SPEED = 4, DK_TIPOVER = 5, DK_POTHOLE = 6, DK_DROP = 7,
-                   DK_UNCLEAR = 8 };
+                   DK_UNCLEAR = 8, DK_MOUNT = 9 };
 
 typedef struct {
     float impact_g;          /* |a| trigger, g                                   (4.0)  */
@@ -47,6 +47,8 @@ typedef struct {
     float severe_peak_g;     /* impact alone proves a crash if bike is down      (5.0)  */
     float drop_freefall_s;   /* long free fall at standstill = dropped device    (0.22) */
     float recover_s;         /* bike back upright this long ends DOWN state      (3.0)  */
+    float riding_kmh;        /* "still being ridden": steady GNSS speed above    (10)   */
+    float offset_s;          /* steady tilt while riding this long = mount moved (8.0)  */
 } det_cfg_t;
 
 typedef struct {
@@ -98,6 +100,8 @@ typedef struct {
     int tilting;
     double up_since;
     int upright_run;
+    double offset_since;     /* steady tilt while riding (mount turned) since */
+    int offset_on;
     /* current incident */
     det_event_t cur;
     double obs_t0;
@@ -122,6 +126,7 @@ typedef struct {
     float motion_g;          /* std-dev of |a|: rider/bike movement */
     /* counters */
     uint32_t n_samples, n_triggers, n_crash, n_tipover, n_reject;
+    uint32_t n_realign;      /* mount re-learned because the sensor moved while riding */
 } det_t;
 
 void det_default_cfg(det_cfg_t *c);

@@ -132,6 +132,7 @@ static const char *ctype_of(const char *name)
     if (!strcmp(d, ".svg")) return "image/svg+xml";
     if (!strcmp(d, ".csv") || !strcmp(d, ".sha256") || !strcmp(d, ".txt")) return "text/plain; charset=utf-8";
     if (!strcmp(d, ".woff2")) return "font/woff2";
+    if (!strcmp(d, ".glb")) return "model/gltf-binary";
     return "application/octet-stream";
 }
 
@@ -407,13 +408,13 @@ static size_t det_json(char *o, size_t cap, const rs_det_t *d, const rs_hist_t *
     J("{\"st\":%d,\"run\":%d,\"pid\":%d,\"a\":%.3f,\"tilt\":%.1f,\"gyro\":%.2f,\"kmh\":%.1f,\"mot\":%.3f,"
       "\"peak\":%.2f,\"proc\":%llu,\"ticks\":%llu,\"miss\":%llu,\"lost\":%llu,\"tmax\":%.1f,\"jit\":%.1f,"
       "\"trig\":%u,\"crash\":%u,\"tip\":%u,\"rej\":%u,\"p50\":%.0f,\"p99\":%.0f,\"p999\":%.0f,\"max\":%.0f,\"n\":%llu,\"last\":%.0f,"
-      "\"hmiss\":%llu,\"hdel\":%llu,\"lean\":%.1f,\"pitch\":%.1f,\"lsrc\":%d,\"axes\":%d}",
+      "\"hmiss\":%llu,\"hdel\":%llu,\"lean\":%.1f,\"pitch\":%.1f,\"lsrc\":%d,\"axes\":%d,\"realign\":%u}",
       d->state, d->running, d->pid, d->amag_g, d->tilt_deg, d->gyro, d->speed_kmh, d->motion_g, d->peak_g_10s,
       (unsigned long long)d->processed, (unsigned long long)d->ticks, (unsigned long long)d->misses,
       (unsigned long long)d->lost, d->tick_max_us, d->jitter_max_us, d->n_triggers, d->n_crash, d->n_tipover,
       d->n_reject, rs_hist_pct(h, 0.5), rs_hist_pct(h, 0.99), rs_hist_pct(h, 0.999), h->max_us,
       (unsigned long long)h->n, h->last_us, (unsigned long long)d->host_misses, (unsigned long long)d->host_delayed,
-      d->lean_deg, d->pitch_deg, d->lean_src, d->axes_ok);
+      d->lean_deg, d->pitch_deg, d->lean_src, d->axes_ok, d->n_realign);
     return n;
 }
 
@@ -458,8 +459,9 @@ static size_t build_frame(char *o, size_t cap, uint64_t *ev_seen)
     J(",\"sh\":");
     n += det_json(o + n, cap - n, &H, &S->shadow_lat);
     J(",\"sos\":{\"st\":%d,\"rem\":%.1f,\"cd\":%d,\"sev\":%d,\"kind\":%d,\"id\":%u,\"oseq\":%u,\"odel\":%u,\"osent\":%d,"
-      "\"last\":%.0f,\"smax\":%.0f,\"head\":", O.state, O.remaining_s, O.countdown_s, O.severity, O.kind, O.cur_id,
-      O.out_seq, O.out_delivered, O.out_sent_count, O.last_sos_us, O.sos_lat.max_us);
+      "\"last\":%.0f,\"smax\":%.0f,\"auto\":%u,\"ckpt\":%u,\"head\":", O.state, O.remaining_s, O.countdown_s, O.severity,
+      O.kind, O.cur_id, O.out_seq, O.out_delivered, O.out_sent_count, O.last_sos_us, O.sos_lat.max_us,
+      O.auto_cancels, S->ckpt_used);
     JS(O.headline);
     J(",\"oto\":");
     JS(O.out_to);

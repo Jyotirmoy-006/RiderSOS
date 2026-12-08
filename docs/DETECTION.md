@@ -55,15 +55,33 @@ DOWN --(upright for 3 s)--> RIDING
 
 "Speed before" uses GNSS fixes from 2.5 s before to 1 s after the trigger, because the receiver reports about 1 s late and the crash itself kills the speed.
 
+## Guards against false alarms
+
+A false call for help costs the rider's trust and the contacts' patience, so each of these has a scenario in the Crash Lab:
+
+| Situation | What the unit would have done | Guard |
+|---|---|---|
+| One GNSS fix with a false speed (multipath between buildings) while a parked bike falls over | "moving" → crash call | "Moving" needs a fast fix plus a second fix that agrees with it (at least half its speed, minimum 3 km/h), unless the fast fix is the only one in the window. Stationary GNSS noise of 3-4 km/h does not count as agreement. |
+| Rider turns the phone in its mount while riding (or a cheap mount slips) by more than 55° | tilt > 55° for 1 s → "bike down" while moving → crash call | A bike that is down cannot be ridden at a steady speed. If every fix of the last 3 s is above 10 km/h and the speed holds (newest ≥ 70% of oldest), the unit waits until the end of the 6 s window. If the bike is still being ridden then, the verdict is "sensor moved" (no alert) and the mount is learned again while riding. A real slide decelerates at 0.4-0.7 g (15-25 km/h every second), which fails the "speed holds" test, so a real crash is still decided. |
+| The phone is turned 20-55° in its mount | the tilt never returns to 0: the reference never followed it (it only followed below 25°), and every later decision was made from a skewed reference | In a coordinated turn the tilt reads about 0 at any lean, so a tilt that sits between 20° and 55° for 8 s while the bike is ridden at a steady speed is the mount, not the bike: the mount is learned again. |
+| The phone is turned at a red light (reads "fell over", rider notified), then the rider rides off | the detector stayed in DOWN forever (it only leaves DOWN when the bike reads upright), so it was blind for the rest of the ride | In DOWN, 4 s of steady riding above 10 km/h means the sensor moved: learn the mount again. |
+| Low-speed drop; the rider lifts the bike and rides off without pressing I'M OK | help called 15 s later | sosd ends the countdown when the detector is riding again and a fresh GNSS fix has shown ≥ 10 km/h for 2 s ("rider rode away", no call). After help has been called it does not cancel: it sends the contacts an update that the bike is moving again. |
+
+Measured on the simulator (`bash host/wsl/rideaway.sh 500 pickup getup`): in the low-speed drop the ride-away rule fires 10.2-13.4 s after the crash verdict, always inside the 15 s window. In the slide-out where the rider gets up after 15 s it fires 22-24 s after the verdict, so that crash is called as it should be.
+
+Limits: a bike carried on a truck while lying down would read as "sensor moved", and a crash where GNSS keeps reporting a steady speed after the bike is down would be delayed to the end of the 6 s window. A bike-mounted unit cannot see a rider who is thrown off while the bike stays upright.
+
 **Severity (0-100)** = 35 + 2.5 × peak g (max 30) + speed / 2.5 (max 25) + 10 if the bike rotated > 180°. sosd adds "rider not moving" when the unit sees no motion during the countdown.
 
 ## Crash Lab
 
-[qnx/common/sim.c](../qnx/common/sim.c) models the ride and the event at 1 kHz and outputs what a frame-mounted IMU and GNSS would see, with every run randomised: speed, lean, impact amplitude and duration, mounting orientation (uniform random rotation), sample rate 100-400 Hz with jitter, ±8 g or ±16 g clipping, noise, GNSS lag. 17 scenarios:
+[qnx/common/sim.c](../qnx/common/sim.c) models the ride and the event at 1 kHz and outputs what a frame-mounted IMU and GNSS would see, with every run randomised: speed, lean, impact amplitude and duration, mounting orientation (uniform random rotation), sample rate 100-400 Hz with jitter, ±8 g or ±16 g clipping, noise, GNSS lag. 20 scenarios:
 
-* must stay silent: city ride with braking and a red light, sport riding at 40-55° lean with fast flicks, potholes (3-7 g), speed bumps, 20 s of gravel, emergency stop (0.8-1.1 g), phone dropped while standing, parked on the side stand
-* notify only: parked bike falls over
-* must alert: slide-out, highside, frontal collision, hit from behind at a red light, slide-out in a tunnel without GNSS, slide-out after which the rider lifts the bike, low-speed fall in a U-turn (6-14 km/h)
+* must stay silent: city ride with braking and a red light, sport riding at 40-55° lean with fast flicks, potholes (3-7 g), speed bumps, 20 s of gravel, emergency stop (0.8-1.1 g), phone dropped while standing, parked on the side stand, the rider turns the phone 30-120° in its mount while riding
+* notify only: parked bike falls over, parked bike falls over with one false GNSS speed fix (8-25 km/h)
+* must alert: slide-out, highside, frontal collision, hit from behind at a red light, slide-out in a tunnel without GNSS, slide-out after which the rider lifts the bike, low-speed fall in a U-turn (6-14 km/h), low-speed drop after which the rider lifts the bike and rides off (the detector alerts; sosd's ride-away rule ends the countdown)
 * information: the phone falls off its mount while riding (prototype-only hazard)
 
-Run on the target: `bash host/wsl/rider.sh lab 200`, or the Crash Lab tab. A model is not the road. The model was written by the same person as the detector, so the lab mainly proves that the rules do what they claim across sensor variations and catches regressions. Real rides recorded by the app (`.rsl`) are the next test, replayed through the live unit with `ridesim -f`.
+Results, 200 runs per scenario: 1600/1600 crashes detected, 0/1800 false alarms in rides that must stay silent, 400/400 parked tip-overs classified as notify-only, lean 2.8° RMS. These are simulator numbers; see below.
+
+Run on the target: `bash host/wsl/rider.sh lab 200`, or the Crash Lab tab. Without the VM: `bash host/wsl/hostlab.sh 200 <scenario>...` builds the same sources with the host gcc and prints any failing run in detail. A model is not the road. The model was written by the same person as the detector, so the lab mainly proves that the rules do what they claim across sensor variations and catches regressions. Real rides recorded by the app (`.rsl`) are the next test, replayed through the live unit with `ridesim -f`.
