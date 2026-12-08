@@ -24,7 +24,9 @@ object StateBus {
     @Volatile var rateHz = 0f
     @Volatile var gpsAcc = -1f
     @Volatile var gpsSpeedKmh = 0f
-    @Volatile var smsSent = 0
+    @Volatile var smsSent = 0               // recipients the mobile network accepted a message for
+    @Volatile var smsFailed = 0             // recipients that failed (no permission, no signal, rejected, no answer)
+    @Volatile var smsTotal = 0              // recipients of the last emergency message
     @Volatile var smsLast = ""
     @Volatile var recording: String? = null
     @Volatile var riding = false

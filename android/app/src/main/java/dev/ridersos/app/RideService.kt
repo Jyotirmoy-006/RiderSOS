@@ -49,6 +49,7 @@ class RideService : Service(), SensorEventListener, LocationListener, UnitLink.L
         const val ACTION_STOP = "dev.ridersos.STOP"
         const val ACTION_OK = "dev.ridersos.OK"
         const val ACTION_SOS = "dev.ridersos.SOS"
+        const val ACTION_SMS_SENT = "dev.ridersos.SMS_SENT"
         private const val CH_RIDE = "ride"
         private const val CH_ALARM = "alarm"
         private const val NOTIF_RIDE = 1
@@ -278,21 +279,83 @@ class RideService : Service(), SensorEventListener, LocationListener, UnitLink.L
         if (seq == lastSmsSeq) return
         lastSmsSeq = seq
         val nums = p[1].split(',').map { it.trim() }.filter { it.length >= 5 }
-        var sent = 0
-        if (checkSelfPermission(Manifest.permission.SEND_SMS) == PackageManager.PERMISSION_GRANTED) {
-            val smsm: SmsManager? = if (Build.VERSION.SDK_INT >= 31) getSystemService(SmsManager::class.java)
-                                    else @Suppress("DEPRECATION") SmsManager.getDefault()
-            for (n in nums) {
-                try {
-                    val parts = smsm!!.divideMessage(p[2])
-                    smsm.sendMultipartTextMessage(n, null, parts, null, null)
-                    sent++
-                } catch (_: Exception) {}
+        StateBus.smsLast = p[2]
+        val job = SmsJob(seq, nums.size)
+        synchronized(smsJobs) { smsJobs[seq] = job }
+        if (nums.isEmpty() || checkSelfPermission(Manifest.permission.SEND_SMS) != PackageManager.PERMISSION_GRANTED) {
+            // nothing can be sent: say so, do not pretend
+            job.fail = nums.size
+            finishSms(job)
+            return
+        }
+        registerSmsReceiver()
+        val smsm: SmsManager? = if (Build.VERSION.SDK_INT >= 31) getSystemService(SmsManager::class.java)
+                                else @Suppress("DEPRECATION") SmsManager.getDefault()
+        for (n in nums) {
+            try {
+                val parts = smsm!!.divideMessage(p[2])
+                val pi = PendingIntent.getBroadcast(this, smsReq++,
+                    Intent(ACTION_SMS_SENT).setPackage(packageName).putExtra("seq", seq).putExtra("num", n),
+                    PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
+                synchronized(job) { job.left[n] = parts.size }
+                smsm.sendMultipartTextMessage(n, null, parts, ArrayList<PendingIntent>(parts.map { pi }), null)
+            } catch (_: Exception) {
+                synchronized(job) { job.left.remove(n); job.fail++ }
             }
         }
-        StateBus.smsSent += sent
-        StateBus.smsLast = p[2]
-        link?.send("R $seq $sent")
+        synchronized(job) { if (job.ok + job.fail >= job.total) finishSms(job) }
+        // a modem that never answers must not leave the unit waiting forever
+        android.os.Handler(android.os.Looper.getMainLooper()).postDelayed({
+            synchronized(job) { if (!job.done) { job.fail += job.total - job.ok - job.fail; finishSms(job) } }
+        }, 25000)
+    }
+
+    /** one emergency message: how many recipients the radio really accepted, how many failed */
+    private class SmsJob(val seq: Long, val total: Int) {
+        var ok = 0
+        var fail = 0
+        var done = false
+        val left = HashMap<String, Int>()      // recipient -> message parts still waiting for a result
+        val bad = HashSet<String>()
+    }
+    private val smsJobs = HashMap<Long, SmsJob>()
+    private var smsReq = 100
+    private var smsReceiverUp = false
+
+    private fun registerSmsReceiver() {
+        if (smsReceiverUp) return
+        smsReceiverUp = true
+        val r = object : android.content.BroadcastReceiver() {
+            override fun onReceive(c: android.content.Context, i: Intent) {
+                val seq = i.getLongExtra("seq", -1)
+                val num = i.getStringExtra("num") ?: return
+                val job = synchronized(smsJobs) { smsJobs[seq] } ?: return
+                synchronized(job) {
+                    if (job.done) return
+                    if (resultCode != android.app.Activity.RESULT_OK) job.bad.add(num)
+                    val left = (job.left[num] ?: return) - 1
+                    job.left[num] = left
+                    if (left == 0) {
+                        if (job.bad.contains(num)) job.fail++ else job.ok++
+                        if (job.ok + job.fail >= job.total) finishSms(job)
+                    }
+                }
+            }
+        }
+        val f = android.content.IntentFilter(ACTION_SMS_SENT)
+        if (Build.VERSION.SDK_INT >= 33) applicationContext.registerReceiver(r, f, android.content.Context.RECEIVER_NOT_EXPORTED)
+        else applicationContext.registerReceiver(r, f)
+    }
+
+    /** final report to the unit: "R seq ok fail total". ok = accepted by the mobile network (not a delivery receipt) */
+    private fun finishSms(job: SmsJob) {
+        if (job.done) return
+        job.done = true
+        StateBus.smsSent += job.ok
+        StateBus.smsFailed += job.fail
+        StateBus.smsTotal = job.total
+        link?.send("R ${job.seq} ${job.ok} ${job.fail} ${job.total}")
+        synchronized(smsJobs) { smsJobs.remove(job.seq) }
     }
 
     // ---------------------------------------------------------------- alarm

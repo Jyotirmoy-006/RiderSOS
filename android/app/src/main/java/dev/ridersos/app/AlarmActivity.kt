@@ -103,9 +103,12 @@ class AlarmActivity : Activity() {
                 title.text = "Help is being called"
                 ring.label = "SOS"
                 ring.fraction = 0f
-                head.text = "Your location was sent to your emergency contacts" +
-                    (if (StateBus.smsSent > 0) " (${StateBus.smsSent} SMS sent)." else ".") +
-                    "\nTap below if you are OK - they will be told."
+                head.text = when {
+                    StateBus.smsSent > 0 -> "Message sent to ${StateBus.smsSent} of ${StateBus.smsTotal} contact(s)" +
+                        (if (StateBus.smsFailed > 0) ", ${StateBus.smsFailed} failed" else "") + ". Delivery is not confirmed."
+                    StateBus.smsFailed > 0 -> "The message could NOT be sent (no signal or SMS permission). Call for help yourself."
+                    else -> "Sending the message to your contacts ..."
+                } + "\nTap below if you are OK - they will be told."
                 ok.text = "I'M OK - cancel"
                 help.visibility = View.GONE
             }

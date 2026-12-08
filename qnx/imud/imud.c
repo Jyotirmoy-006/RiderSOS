@@ -269,11 +269,15 @@ static void handle_line(int i, char *line)
         sos_cmd("sos");
         break;
     case 'R': {
+        /* "R seq ok fail total": the phone's final report on an emergency message. ok = recipients the
+         * mobile network accepted a message for (not a delivery receipt), fail = recipients that failed */
         unsigned seq;
-        int n;
-        if (sscanf(line + 1, " %u %d", &seq, &n) == 2) {
-            char cmd[48];
-            snprintf(cmd, sizeof(cmd), "delivered %u %d", seq, n);
+        int ok, fail, total;
+        int got = sscanf(line + 1, " %u %d %d %d", &seq, &ok, &fail, &total);
+        if (got == 2) { fail = 0; total = ok; got = 4; }        /* old phones: "R seq n" */
+        if (got == 4 && ok >= 0 && fail >= 0 && total >= 0 && total <= 16) {
+            char cmd[64];
+            snprintf(cmd, sizeof(cmd), "delivered %u %d %d %d", seq, ok, fail, total);
             sos_cmd(cmd);
             c->sent_out_seq = seq;
         }

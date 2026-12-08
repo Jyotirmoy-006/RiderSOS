@@ -4,7 +4,7 @@
 
 | Process | Priority | Job | If it dies |
 |---|---|---|---|
-| `watchd` | FIFO 62 (+ stall monitor thread at 63, pinned to CPU 3) | creates shared state, starts everything at its own priority, restarts dead or hung processes, measures "back in service" time | it is the root; start.sh restarts it |
+| `watchd` | FIFO 62 (+ stall monitor thread at 63, pinned to CPU 3) | creates shared state, starts everything at its own priority, restarts dead or hung processes, measures "back in service" time | **single point of failure in the prototype.** `start.sh` starts it once and does not supervise it. The other processes keep running if it dies, but nothing restarts them any more. A product would start it from the QNX boot sequence with a restart policy (and a hardware watchdog); that is not built or tested here |
 | `crashd` | FIFO 60, pinned to CPU 3 | detector; 1 kHz timer pulse + "samples arrived" pulse from imud; writes verdicts to the mailbox and pulses sosd at prio 60; checkpoints its whole detector state after every tick | restarted; continues from the checkpoint and processes the samples that arrived meanwhile, so an incident being observed is still decided |
 | `sosd` | FIFO 55 (alert thread), 30 (black box), resource manager `/dev/sos` | countdown → dispatch → follow-ups, cancel / resolve / manual SOS, ride-away cancel, SHA-256 black box | restarted; state and deadlines are in shared memory, so a countdown continues and still ends on time; a verdict that arrived while it was down is read from the mailbox |
 | `imud` | FIFO 50 | sensor link (TCP in the prototype, SPI in the product), stamps every sample with `ClockCycles()`, downlink to the phone (state, SMS requests) | restarted; phone reconnects |

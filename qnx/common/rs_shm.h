@@ -17,7 +17,7 @@
 
 #define RS_SHM       "/ridersos"
 #define RS_MAGIC     0x52534f53u        /* "RSOS" */
-#define RS_VERSION   5
+#define RS_VERSION   6
 #define RS_SOS_DEV   "/dev/sos"
 #define RS_DATA      "/data/ridersos"
 
@@ -172,6 +172,7 @@ typedef struct {
     char out_text[400];
     uint32_t out_delivered;  /* phone reported "sent" for this out_seq */
     int out_sent_count;
+    int out_failed, out_total; /* phone's final report: recipients that failed / recipients in total */
     float last_sos_us;       /* verdict -> sosd */
     char chain[65];          /* SHA-256 of the last black box (hash chain head) */
     rs_hist_t sos_lat;

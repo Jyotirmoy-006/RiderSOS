@@ -69,6 +69,8 @@ A false call for help costs the rider's trust and the contacts' patience, so eac
 
 Measured on the simulator (`bash host/wsl/rideaway.sh 500 pickup getup`): in the low-speed drop the ride-away rule fires 10.2-13.4 s after the crash verdict, always inside the 15 s window. In the slide-out where the rider gets up after 15 s it fires 22-24 s after the verdict, so that crash is called as it should be.
 
+Known risk of the ride-away rule: it infers "the rider is fine" from the bike moving at 10 km/h or more for 2 s. If a bystander rides the bike away while the rider lies injured, the countdown would end without a call. It only acts before dispatch (after dispatch it only informs the contacts), but it has not been validated on real data and could be replaced by a requirement that the rider confirms. Treat it as a design choice that needs field evidence.
+
 Limits: a bike carried on a truck while lying down would read as "sensor moved", and a crash where GNSS keeps reporting a steady speed after the bike is down would be delayed to the end of the 6 s window. A bike-mounted unit cannot see a rider who is thrown off while the bike stays upright.
 
 **Severity (0-100)** = 35 + 2.5 × peak g (max 30) + speed / 2.5 (max 25) + 10 if the bike rotated > 180°. sosd adds "rider not moving" when the unit sees no motion during the countdown.

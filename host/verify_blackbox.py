@@ -23,6 +23,7 @@ def main(folder):
         return 1
     bad = 0
     prev = None
+    notes = []
     for f in files:
         data = f.read_bytes()
         h = hashlib.sha256(data).hexdigest()
@@ -33,6 +34,8 @@ def main(folder):
         link = m.group(1).decode() if m else "?"
         ok_hash = stored == h
         ok_link = prev is None or link == "genesis" or link == prev
+        if prev is None and link not in ("genesis", "?"):
+            notes.append(f"{f.name}: its predecessor ({link[:16]}) is not in this folder, so the start of the chain cannot be verified")
         state = "OK " if ok_hash and ok_link else "BAD"
         if state == "BAD":
             bad += 1
@@ -41,6 +44,9 @@ def main(folder):
             why.append(f"chain broken: expects previous {link[:16]}, previous record is {prev[:16]}")
         print(f"{state} {f.name}  sha256 {h[:16]}  prev {link[:16]}  {'; '.join(why)}")
         prev = h
+    for n in notes:
+        print("NOTE", n)
+    print("NOTE integrity only: a hash chain shows edits and gaps inside the records you have. It does not prove who wrote them.")
     print(f"\n{len(files)} records, {bad} problem(s). 'genesis' marks the first record after a unit restart.")
     return 1 if bad else 0
 

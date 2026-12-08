@@ -14,7 +14,7 @@
  *                        echo resolve  > /dev/sos      emergency desk closes the incident
  *                        echo sos      > /dev/sos      manual SOS (panic button)
  *                        echo countdown 20 > /dev/sos  set the cancel window (5..60 s)
- *                        echo delivered <seq> <n> > /dev/sos   phone reports n SMS sent
+ *                        echo delivered <seq> <ok> <fail> <total> > /dev/sos   phone's final report
  *
  * All state lives in shared memory, so a restarted sosd continues a countdown that was
  * running, and picks up an incident that crashd parked in the mailbox while sosd was down.
@@ -136,6 +136,8 @@ static void outbox(const char *kind_line, const rs_incident_t *I, const char *ta
              L->rider[0] ? L->rider : "Rider", kind_line, tail, loc, when,
              L->blood[0] ? " Blood " : "", L->blood, L->notes[0] ? ". " : "", L->notes);
     O->out_sent_count = 0;
+    O->out_failed = 0;
+    O->out_total = 0;
     rs_event(S, 3, "sosd", "message #%u queued for %s", O->out_seq, L->contacts[0] ? L->contacts : "(no contacts set)");
     slog("outbox #%u: %s", O->out_seq, O->out_text);
 }
@@ -226,7 +228,7 @@ static void dispatch_now(const char *why)
     }
     snprintf(tail, sizeof(tail), "%s", why);
     outbox(line, I, tail);
-    snprintf(O->headline, sizeof(O->headline), "HELP DISPATCHED - %s. Location shared with contacts and desk.", why);
+    snprintf(O->headline, sizeof(O->headline), "HELP REQUESTED - %s. Message handed to the phone for the contacts; waiting for it to confirm.", why);
     rs_event(S, 3, "sosd", "dispatched: %s", why);
 }
 
@@ -468,7 +470,7 @@ static int io_write(resmgr_context_t *ctp, io_write_t *msg, RESMGR_OCB_T *ocb)
     buf[n] = '\0';
     char *nl = strchr(buf, '\n');
     if (nl) *nl = '\0';
-    int v = 0, rc = EOK;
+    int v = 0, rc = EOK, fl = 0, tot = 0;
     unsigned seq = 0;
     char who[16] = "";
     pthread_mutex_lock(&lk);
@@ -519,11 +521,14 @@ static int io_write(resmgr_context_t *ctp, io_write_t *msg, RESMGR_OCB_T *ocb)
     } else if (sscanf(buf, "countdown %d", &v) == 1 && v >= 5 && v <= 60) {
         O->countdown_s = v;
         rs_event(S, 0, "sosd", "cancel window set to %d s", v);
-    } else if (sscanf(buf, "delivered %u %d", &seq, &v) == 2) {
+    } else if (sscanf(buf, "delivered %u %d %d %d", &seq, &v, &fl, &tot) == 4) {
         if (seq == O->out_seq) {
-            O->out_delivered = seq;
+            O->out_delivered = seq;          /* the phone has given its final report; it may say "failed" */
             O->out_sent_count = v;
-            rs_event(S, 1, "sosd", "message #%u sent by the rider's phone to %d contact(s)", seq, v);
+            O->out_failed = fl;
+            O->out_total = tot;
+            rs_event(S, v > 0 && fl == 0 ? 1 : 3, "sosd", "message #%u: phone reports %d of %d recipient(s) accepted by the network, %d failed (delivery not confirmed)",
+                     seq, v, tot, fl);
         }
     } else {
         rc = EINVAL;

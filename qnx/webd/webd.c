@@ -458,9 +458,9 @@ static size_t build_frame(char *o, size_t cap, uint64_t *ev_seen)
     n += det_json(o + n, cap - n, &D, &S->det_lat);
     J(",\"sh\":");
     n += det_json(o + n, cap - n, &H, &S->shadow_lat);
-    J(",\"sos\":{\"st\":%d,\"rem\":%.1f,\"cd\":%d,\"sev\":%d,\"kind\":%d,\"id\":%u,\"oseq\":%u,\"odel\":%u,\"osent\":%d,"
+    J(",\"sos\":{\"st\":%d,\"rem\":%.1f,\"cd\":%d,\"sev\":%d,\"kind\":%d,\"id\":%u,\"oseq\":%u,\"odel\":%u,\"osent\":%d,\"ofail\":%d,\"otot\":%d,"
       "\"last\":%.0f,\"smax\":%.0f,\"auto\":%u,\"ckpt\":%u,\"head\":", O.state, O.remaining_s, O.countdown_s, O.severity,
-      O.kind, O.cur_id, O.out_seq, O.out_delivered, O.out_sent_count, O.last_sos_us, O.sos_lat.max_us,
+      O.kind, O.cur_id, O.out_seq, O.out_delivered, O.out_sent_count, O.out_failed, O.out_total, O.last_sos_us, O.sos_lat.max_us,
       O.auto_cancels, S->ckpt_used);
     JS(O.headline);
     J(",\"oto\":");

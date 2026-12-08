@@ -532,7 +532,7 @@ function onFrame(f) {
   // message
   $('out').textContent = s.oseq ? s.otext : 'No message yet.';
   $('out').className = 'sms' + (s.oseq ? '' : ' empty');
-  $('out-st').textContent = s.oseq ? `message #${s.oseq} → ${s.oto || '(no contacts set)'} · ${s.odel === s.oseq ? `sent by the rider's phone to ${s.osent} contact(s)` : 'waiting for the phone (modem) to confirm'}` : '';
+  $('out-st').textContent = s.oseq ? `message #${s.oseq} → ${s.oto || '(no contacts set)'} · ${s.odel !== s.oseq ? 'queued - waiting for the phone (modem) to report' : (s.osent > 0 ? `phone: accepted by the network for ${s.osent} of ${s.otot ?? s.osent} contact(s)${s.ofail ? `, ${s.ofail} FAILED` : ''} (delivery not confirmed)` : `phone: NOT SENT (${s.ofail || 0} of ${s.otot || 0} failed)`)}` : '';
 
   if (f.ev.length) {
     const box = $('ev');

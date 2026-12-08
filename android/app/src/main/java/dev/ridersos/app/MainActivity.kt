@@ -256,7 +256,7 @@ class MainActivity : Activity() {
         val held = if (sosDownAt > 0) SystemClock.elapsedRealtime() - sosDownAt else 0L
         sosBtn.text = if (held > 0) (if (held >= 2000) "Release to send" else "Hold %.1f s".format((2000 - held) / 1000f)) else "Hold for SOS"
         linkView.text = if (riding)
-            "Sensors ${"%.0f".format(StateBus.rateHz)} Hz to the unit · SMS sent ${StateBus.smsSent}" +
+            "Sensors ${"%.0f".format(StateBus.rateHz)} Hz to the unit · SMS sent ${StateBus.smsSent}, failed ${StateBus.smsFailed}" +
             (StateBus.recording?.let { " · recording ${it.substringAfterLast('/')}" } ?: "")
         else "The unit decides; this phone is its sensor head, alarm and SMS modem."
     }
