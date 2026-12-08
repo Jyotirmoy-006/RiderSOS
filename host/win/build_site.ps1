@@ -7,6 +7,7 @@ $out = $src.Replace("<title>", "<script>window.RIDERSOS_DEMO = 1;</script>`n<tit
 New-Item -ItemType Directory -Force "$repo\site\img" | Out-Null
 [IO.File]::WriteAllText("$repo\site\index.html", $out, (New-Object Text.UTF8Encoding($false)))
 Copy-Item "$repo\docs\img\*.png" "$repo\site\img\" -Force
-foreach ($a in 'scene3d.js','three.module.min.js','THREE-LICENSE.txt','barlow-condensed-600.woff2','barlow-condensed-800.woff2','BARLOW-OFL.txt') { Copy-Item "$repo\web\$a" "$repo\site\$a" -Force }
+Copy-Item "$repo\web\assets" "$repo\site\" -Recurse -Force
+foreach ($a in 'RGBELoader.js','scene3d.js','three.module.min.js','THREE-LICENSE.txt','barlow-condensed-600.woff2','barlow-condensed-800.woff2','BARLOW-OFL.txt') { Copy-Item "$repo\web\$a" "$repo\site\$a" -Force }
 if (-not (Test-Path "$repo\site\demo\frames.jsonl")) { Write-Warning "site/demo/frames.jsonl missing - run host/wsl/record_demo.sh" }
 "site built: $repo\site"

@@ -62,7 +62,7 @@ EOF
 cmd_deploy() {
     cmd_stop_all
     scp "${SSH_OPTS[@]}" -P "$PORT" "$REPO/build/$ARCH/"* "root@127.0.0.1:$D/bin/"
-    scp "${SSH_OPTS[@]}" -P "$PORT" "$REPO/web/"* "root@127.0.0.1:$D/www/"
+    scp -r "${SSH_OPTS[@]}" -P "$PORT" "$REPO/web/"* "root@127.0.0.1:$D/www/"
     scp "${SSH_OPTS[@]}" -P "$PORT" "$REPO/qnx/scripts/start.sh" "root@127.0.0.1:$D/"
     tssh "chmod 755 $D/bin/*; sh $D/start.sh"
 }
@@ -79,7 +79,7 @@ case "${1:-}" in
     push) shift; scp "${SSH_OPTS[@]}" -P "$PORT" "$@" "root@127.0.0.1:$D/bin/" ;;
     ssh) shift; tssh "$@" ;;
     lab) shift; cmd_lab "$@" ;;
-    web) scp "${SSH_OPTS[@]}" -P "$PORT" "$REPO/web/"* "root@127.0.0.1:$D/www/" && echo "console updated (reload the page)" ;;
+    web) scp -r "${SSH_OPTS[@]}" -P "$PORT" "$REPO/web/"* "root@127.0.0.1:$D/www/" && echo "console updated (reload the page)" ;;
     down) bash "$REPO/host/wsl/qemu_run.sh" stop ;;
     all) cmd_build; cmd_image; cmd_up; cmd_deploy ;;
     *) sed -n '2,12p' "$0"; exit 1 ;;

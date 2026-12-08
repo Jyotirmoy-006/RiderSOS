@@ -1,0 +1,10 @@
+[
+ ["web/scene3d.js", "    look = bp.clone().addScaledVector(cf, 4.0).add(new THREE.Vector3(0, .7, 0));\n  }", "    look = bp.clone().addScaledVector(cf, 4.0).add(new THREE.Vector3(0, .7, 0));\n    if (S.mode === 'course' && course && S.v > 2) {\n      // chase camera on the road itself: the course point ~5 m behind the bike\n      const back = courseAt(S.tl - 5.2 / Math.max(S.v, 3)), ahead = courseAt(S.tl + 4.0 / Math.max(S.v, 3));\n      if (back && ahead) {\n        want = new THREE.Vector3(back.x, 1.8, back.z).addScaledVector(right, -Math.sin(S.lean) * .4);\n        look = new THREE.Vector3((S.x + ahead.x) / 2, .75, (S.z + ahead.z) / 2);\n      }\n    }\n  }"],
+ ["web/scene3d.js", "S.camPos.lerp(want, Math.min(1, dt * (T.down ? 2.5 : 12)));", "S.camPos.lerp(want, Math.min(1, dt * (T.down ? 2.5 : 8)));"],
+ ["web/scene3d.js", "new THREE.HemisphereLight(0x8090c0, 0x302820, .35)", "new THREE.HemisphereLight(0x8a98c8, 0x3a3026, .8)"],
+ ["web/scene3d.js", "new THREE.DirectionalLight(0xffc89a, 1.1)", "new THREE.DirectionalLight(0xffc89a, 1.6)"],
+ ["web/scene3d.js", "scene.backgroundIntensity = .45; scene.environmentIntensity = .5;", "scene.backgroundIntensity = .8; scene.environmentIntensity = 1.0;"],
+ ["web/scene3d.js", "R.toneMappingExposure = 1.0;", "R.toneMappingExposure = 1.25;"],
+ ["web/scene3d.js", "new THREE.SpotLight(0xffc07a, 900, 34, 1.0, .65, 1.8)", "new THREE.SpotLight(0xffc07a, 2600, 40, 1.05, .6, 1.8)"],
+ ["web/scene3d.js", "L.intensity = 900;", "L.intensity = 2600;"]
+]

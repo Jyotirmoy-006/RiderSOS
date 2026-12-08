@@ -1,0 +1,6 @@
+Poly Haven assets, CC0 1.0 (https://polyhaven.com/license)
+  sky_2k.hdr        Kloppenheim 02 HDRI   https://polyhaven.com/a/kloppenheim_02
+  asphalt_*.jpg     Asphalt 02            https://polyhaven.com/a/asphalt_02
+  grass_diff.jpg    Aerial Grass Rock     https://polyhaven.com/a/aerial_grass_rock
+  pave_diff.jpg     Concrete Pavement     https://polyhaven.com/a/concrete_pavement
+three.js RGBELoader (MIT, see ../THREE-LICENSE.txt)

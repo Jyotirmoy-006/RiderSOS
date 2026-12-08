@@ -1,0 +1,10 @@
+[
+ ["web/scene3d.js", "if (i) { const k = i * 2; idx.push(k - 2, k, k - 1, k - 1, k, k + 1); }", "if (i) { const k = i * 2; idx.push(k - 2, k - 1, k, k - 1, k + 1, k); }   // faces up"],
+ ["web/scene3d.js", "idx.push(n, n + 2, n + 1, n + 1, n + 2, n + 3); n += 4;", "idx.push(n, n + 1, n + 2, n + 1, n + 3, n + 2); n += 4;"],
+ ["web/scene3d.js", "M.kerb = new THREE.MeshStandardMaterial({ map: TEX.pave, color: 0xb8b8b8, roughness: .9 });", "M.kerb = new THREE.MeshStandardMaterial({ map: TEX.pave, color: 0xb8b8b8, roughness: .9, side: THREE.DoubleSide });"],
+ ["web/scene3d.js", "new THREE.MeshStandardMaterial({ map: TEX.grass, color: 0x8a8a7a, roughness: 1 })", "new THREE.MeshStandardMaterial({ map: TEX.grass, color: 0x4a5640, roughness: 1 })"],
+ ["web/scene3d.js", "roughness: 1, color: 0x9a9a9a });", "roughness: 1, color: 0x787878 });"],
+ ["web/scene3d.js", "R.toneMappingExposure = 1.25;", "R.toneMappingExposure = 1.1;"],
+ ["web/scene3d.js", "new THREE.SpotLight(0xffc07a, 2600, 40, 1.05, .6, 1.8)", "new THREE.SpotLight(0xffc07a, 1500, 40, 1.05, .6, 1.8)"],
+ ["web/scene3d.js", "L.intensity = 2600;", "L.intensity = 1500;"]
+]

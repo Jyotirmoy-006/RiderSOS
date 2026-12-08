@@ -49,6 +49,39 @@ static char bindir[200] = RS_DATA "/bin";
 static pid_t sim_pid, lab_pid;
 static char sim_name[24];
 static uint64_t scan_head;
+static unsigned course_seq;
+
+/* The scenario's real course (what the simulated bike does, 10 Hz), written to the www folder
+ * so the console can draw the road it rides and place the bike on it by sensor time. */
+static void write_course(int scn, unsigned seed)
+{
+    static sim_t s;
+    sim_init(&s, scn, seed);
+    if (s.t_event > 15.0 && s.t_event < 1e8) {          /* same quick shift as ridesim -q */
+        double shift = s.t_event - 15.0;
+        s.t_event -= shift;
+        s.t_end -= shift;
+    }
+    char path[260];
+    snprintf(path, sizeof(path), "%s/course.json", wwwdir);
+    FILE *f = fopen(path, "w");
+    if (!f) return;
+    course_seq++;
+    fprintf(f, "{\"seq\":%u,\"scn\":\"%s\",\"seed\":%u,\"event\":%.2f,\"pts\":[", course_seq, sim_info(scn)->id, seed, s.t_event);
+    double lat0 = s.lat, lon0 = s.lon, next = 0.0;
+    int first = 1;
+    sim_out_t o;
+    while (sim_next(&s, &o)) {
+        if (s.t < next) continue;
+        next += 0.1;
+        double x = (s.lon - lon0) * 111320.0 * 0.974, y = (s.lat - lat0) * 111320.0;
+        float lean = (s.mode == 0 ? s.phi : s.mode == 1 ? s.rho : 0.0f) * 57.29578f;
+        fprintf(f, "%s[%.2f,%.2f,%.2f,%.4f,%.1f,%d,%.2f]", first ? "" : ",", s.t, x, y, s.heading, lean, s.mode, s.v);
+        first = 0;
+    }
+    fprintf(f, "]}\n");
+    fclose(f);
+}
 static float frame_amax;
 
 static int write_all(int fd, const char *p, size_t n)
@@ -94,6 +127,8 @@ static const char *ctype_of(const char *name)
     if (!strcmp(d, ".css")) return "text/css; charset=utf-8";
     if (!strcmp(d, ".json")) return "application/json";
     if (!strcmp(d, ".png")) return "image/png";
+    if (!strcmp(d, ".jpg")) return "image/jpeg";
+    if (!strcmp(d, ".hdr")) return "application/octet-stream";
     if (!strcmp(d, ".svg")) return "image/svg+xml";
     if (!strcmp(d, ".csv") || !strcmp(d, ".sha256") || !strcmp(d, ".txt")) return "text/plain; charset=utf-8";
     if (!strcmp(d, ".woff2")) return "font/woff2";
@@ -186,7 +221,12 @@ static void do_cmd(int fd, const char *body, size_t len)
         if (sim_find(a) < 0) { rc = EINVAL; }
         else {
             if (sim_pid > 0) kill(sim_pid, SIGKILL);
-            char *extra[] = { "-q", "-s", a, NULL };
+            static unsigned seed_n;
+            unsigned seed = (unsigned)time(NULL) * 2654435761u + ++seed_n;
+            char sb[16];
+            snprintf(sb, sizeof(sb), "%u", seed);
+            write_course(sim_find(a), seed);
+            char *extra[] = { "-q", "-r", sb, "-s", a, NULL };
             sim_pid = spawn_low("ridesim", extra, 15);
             snprintf(sim_name, sizeof(sim_name), "%s", a);
             rc = sim_pid > 0 ? 0 : EIO;
@@ -302,6 +342,10 @@ static int handle_request(client_t *c)
             do_outbox(c->fd);
         } else if (!strncmp(path, "/api/incident/", 14)) {
             serve_path(c->fd, RS_DATA "/incidents", path + 14);
+        } else if (!strncmp(path, "/assets/", 8) && !strchr(path + 8, '/')) {
+            char adir[260];
+            snprintf(adir, sizeof(adir), "%s/assets", wwwdir);
+            serve_path(c->fd, adir, path + 8);
         } else if (path[0] == '/' && !strchr(path + 1, '/')) {
             serve_path(c->fd, wwwdir, path + 1);
         } else {
@@ -444,7 +488,8 @@ static size_t build_frame(char *o, size_t cap, uint64_t *ev_seen)
     J("],\"stall\":{\"n\":%llu,\"worst\":%.1f,\"last\":%.1f,\"tw\":%.0f},", (unsigned long long)S->stall.count, S->stall.worst_ms, S->stall.last_ms, S->stall.last_wall);
     J("\"info\":{\"load\":%d,\"fps\":%.0f,\"late\":%.0f,\"thr\":%d},\"sim\":", S->info.load_pct, S->info.fps, S->info.late_pct, S->info.threads);
     JS(sim_name);
-    J(",\"simrun\":%d,\"lab\":%d,\"ev\":[", sim_pid > 0, lab_pid > 0);
+    const rs_sample_t *ls = &S->ring[(S->head ? S->head - 1 : 0) % RS_RING];
+    J(",\"simrun\":%d,\"lab\":%d,\"course\":%u,\"st\":%.3f,\"ep\":%u,\"ev\":[", sim_pid > 0, lab_pid > 0, course_seq, ls->t, ls->epoch);
     uint64_t head = S->ev_head, from = *ev_seen;
     if (head - from > 30) from = head - 30;
     int first = 1;

@@ -36,6 +36,7 @@ await send('Runtime.enable');
 await send('Page.navigate', { url });
 await sleep(+waitMs);
 const ev = await send('Runtime.evaluate', { expression: 'JSON.stringify({frames: window.RS3D_FRAMES || 0, rs3d: !!window.RS3D, note: (document.getElementById(\'hud-note\')||{}).textContent})', returnByValue: true });
+if (process.env.EVAL) { const x = await send('Runtime.evaluate', { expression: process.env.EVAL, returnByValue: true }); console.log('EVAL', JSON.stringify(x.result?.result?.value ?? x.result)); }
 const shot = await send('Page.captureScreenshot', { format: 'png' });
 writeFileSync(out, Buffer.from(shot.result.data, 'base64'));
 console.log('saved', out, ev.result?.result?.value || '');

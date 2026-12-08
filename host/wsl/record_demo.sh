@@ -24,6 +24,8 @@ timeout "$SECS" curl -sS -N "$URL/events" | sed -n 's/^data: //p' > "$OUT/frames
 REC=$!
 sleep 1
 api inject "$SCN"
+sleep 1
+curl -sS "$URL/course.json" -o "$OUT/course.json"
 wait $REC
 api countdown 15
 api cancel
