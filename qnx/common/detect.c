@@ -92,6 +92,89 @@ static float speed_max(const det_t *d, double t0, double t1, int *ok)
     return m;
 }
 
+static float dot3(const float a[3], const float b[3])
+{
+    return a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
+}
+
+/*
+ * Attitude of the bike, from the unit's own sensors.
+ *  - Leaning in a corner is invisible to the accelerometer (the force stays on the bike's own
+ *    axis). In a steady turn the yaw rate about the vertical is g*tan(phi)/v; the gyroscope sees
+ *    its component along the bike's axis, w_z = yaw*cos(phi), so sin(phi) = v * w_z / g.
+ *  - The same turns reveal the bike's lateral axis: the gyro component perpendicular to the
+ *    bike's axis is -yaw*sin(phi) along the bike's y axis. yaw and lean always share a sign in
+ *    a coordinated turn, so this vector always points to the bike's RIGHT, whatever the mount.
+ *  - With that axis, the measured gravity gives a signed roll and pitch when the bike is NOT in a
+ *    coordinated turn (falling, sliding, lying, on the side stand).
+ */
+static void attitude(det_t *d, double t, const float w[3], float dt)
+{
+    float n = vnorm(d->g_ref);
+    if (n < 1e-3f) {
+        return;
+    }
+    float z[3] = { d->g_ref[0] / n, d->g_ref[1] / n, d->g_ref[2] / n };
+    float wz = dot3(w, z);
+    int fresh = d->gps_last_fix && (t - d->gps_last_t) < 3.0;
+    float v = fresh ? d->gps_last_kmh / 3.6f : 0.0f;
+    float lt = 0.0f;
+    if (v > 3.0f) {
+        float s = v * wz / DET_G;
+        if (s > 0.9f) s = 0.9f;
+        if (s < -0.9f) s = -0.9f;
+        lt = asinf(s) * RAD2DEG;
+    }
+    float al = dt / (0.06f + dt);
+    d->lean_turn += al * (lt - d->lean_turn);
+    if (t - d->lean_hist_t >= 0.1) {
+        d->lean_hist_t = t;
+        d->lean_hist[d->lean_hist_n % 32u] = d->state == DS_RIDING ? d->lean_turn : 0.0f;
+        d->lean_hist_n++;
+    }
+    /* integrate (not average) the perpendicular rate while turning: the roll-in and roll-out
+     * rates cancel over a turn, the lateral component -yaw*sin(phi) keeps adding up */
+    float wn = vnorm(w);
+    if (d->state == DS_RIDING && v > 4.0f && fabsf(wz) > 0.08f && wn < 1.5f && d->tilt_deg < 20.0f &&
+        d->amag_g > 0.7f && d->amag_g < 1.8f) {
+        float keep = 1.0f - dt / 120.0f;
+        for (int i = 0; i < 3; i++) {
+            d->right_acc[i] = d->right_acc[i] * keep + (w[i] - wz * z[i]) * dt;
+        }
+        d->right_s += dt;
+    }
+    float r[3];
+    float rz = dot3(d->right_acc, z);
+    for (int i = 0; i < 3; i++) r[i] = d->right_acc[i] - rz * z[i];
+    float rn = vnorm(r);
+    d->axes_ok = d->right_s > 3.0f && rn > 0.25f;
+    float un = vnorm(d->g_fast);
+    if (d->axes_ok && un > 1e-3f) {
+        for (int i = 0; i < 3; i++) r[i] /= rn;
+        float u[3] = { d->g_fast[0] / un, d->g_fast[1] / un, d->g_fast[2] / un };
+        float f[3] = { z[1] * r[2] - z[2] * r[1], z[2] * r[0] - z[0] * r[2], z[0] * r[1] - z[1] * r[0] };
+        float uz = dot3(u, z);
+        d->roll_g = atan2f(dot3(u, r), uz) * RAD2DEG;
+        d->pitch_g = atan2f(-dot3(u, f), uz) * RAD2DEG;
+    } else {
+        d->roll_g = d->pitch_g = 0.0f;
+    }
+    if (d->state == DS_RIDING && d->tilt_deg < 25.0f && v > 3.0f) {
+        d->lean_deg = d->lean_turn;            /* riding: turn physics */
+        d->pitch_deg = 0.0f;
+        d->lean_src = 0;
+    } else if (d->axes_ok) {
+        d->lean_deg = d->roll_g;               /* falling / lying / parked: gravity */
+        d->pitch_deg = d->pitch_g;
+        d->lean_src = 1;
+    } else {
+        float side = d->cur.lean_before_deg < -3.0f ? -1.0f : 1.0f;
+        d->lean_deg = side * d->tilt_deg;      /* mount axes not learned yet: magnitude only */
+        d->pitch_deg = 0.0f;
+        d->lean_src = 2;
+    }
+}
+
 static void start_incident(det_t *d, double t, int trig)
 {
     d->state = DS_OBSERVE;
@@ -103,6 +186,17 @@ static void start_incident(det_t *d, double t, int trig)
     d->cur.peak_g = d->amag_g;
     d->cur.max_gyro = d->gyro;
     d->cur.freefall_s = d->ff_run;
+    /* the lean of the 0.5-3 s before the trigger: by the time a slow fall triggers, the bike is
+     * already off its turn and the turn physics no longer apply */
+    {
+        float best = 0.0f;
+        unsigned n = d->lean_hist_n < 32u ? d->lean_hist_n : 32u;
+        for (unsigned k = 3; k < n && k < 30u; k++) {      /* most recent clear lean wins */
+            float l = d->lean_hist[(d->lean_hist_n - 1u - k) % 32u];
+            if (fabsf(l) > 8.0f) { best = l; break; }
+        }
+        d->cur.lean_before_deg = best;
+    }
     /* speed at the trigger: GNSS reports ~1 s late, so the fixes from 2.5 s before to 1 s
      * after the trigger describe the last ~3 s of real motion before it */
     int ok = 0;
@@ -134,6 +228,8 @@ static int decide(det_t *d, double t, int final)
     int stopped = e->gps_ok && !moving;
     int still_riding = d->gps_last_fix && (t - d->gps_last_t) < 3.0 && d->gps_last_kmh >= c->moving_kmh;
     e->speed_after_kmh = d->gps_last_fix ? d->gps_last_kmh : 0.0f;
+    e->side = d->axes_ok ? (d->roll_g >= 0.0f ? 1 : -1)
+            : (e->lean_before_deg > 3.0f ? 1 : e->lean_before_deg < -3.0f ? -1 : 0);
     e->tilt_deg = tilt;
     e->t_decide = (float)t;
     int v = DV_NONE;
@@ -205,6 +301,17 @@ static int decide(det_t *d, double t, int final)
         }
     }
 
+    /* which side the bike lies on. Leaning into a turn decides it physically: a slide-out drops
+     * the bike to the inside of the turn, a highside throws it to the outside. Without a clear
+     * lean (collisions, rear-ends) the learned axes + gravity tell. */
+    {
+        float lb = e->lean_before_deg;
+        int lean_side = lb > 10.0f ? 1 : lb < -10.0f ? -1 : 0;
+        if (lean_side && e->kind == DK_HIGHSIDE) e->side = -lean_side;
+        else if (lean_side && e->kind == DK_LOWSIDE) e->side = lean_side;
+        else if (d->axes_ok) e->side = d->roll_g >= 0.0f ? 1 : -1;
+        else e->side = 0;
+    }
     if (v == DV_CRASH) {
         int s = 35;
         s += clampi((int)(e->peak_g * 2.5f), 0, 30);
@@ -272,6 +379,7 @@ int det_step(det_t *d, double t, const float a[3], const float w[3], det_event_t
 
     if (d->state == DS_CALIB) {
         d->tilt_deg = 0.0f;
+        d->lean_deg = d->pitch_deg = 0.0f;
         if (d->rearm) {
             /* after a device drop: only learn the mount again while clearly riding */
             int fresh = d->gps_last_fix && (t - d->gps_last_t) < 3.0;
@@ -306,6 +414,7 @@ int det_step(det_t *d, double t, const float a[3], const float w[3], det_event_t
     }
 
     d->tilt_deg = angle_deg(d->g_fast, d->g_ref);
+    attitude(d, t, w, dt);
 
     if (d->state == DS_RIDING) {
         /* slowly follow the mount (phone re-seated, luggage) while clearly riding upright */
@@ -360,6 +469,9 @@ int det_step(det_t *d, double t, const float a[3], const float w[3], det_event_t
                 /* the sensor itself moved: learn the mounting again once riding resumes */
                 d->state = DS_CALIB;
                 d->rearm = 1;
+                d->axes_ok = 0;
+                d->right_s = 0.0f;
+                memset(d->right_acc, 0, sizeof(d->right_acc));
                 memset(d->calib_sum, 0, sizeof(d->calib_sum));
                 d->calib_n = 0;
                 d->calib_t0 = t;

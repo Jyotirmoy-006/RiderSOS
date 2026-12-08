@@ -64,6 +64,8 @@ typedef struct {
     float rot_deg;           /* integrated rotation during the incident */
     float freefall_s;        /* longest free-fall run during the incident */
     float max_gyro;          /* rad/s */
+    float lean_before_deg;   /* estimated lean when the incident started (+ = left) */
+    int side;                /* side the bike lies on: +1 left, -1 right, 0 unknown */
     char reason[96];
 } det_event_t;
 
@@ -100,7 +102,19 @@ typedef struct {
     det_event_t cur;
     double obs_t0;
     float ff_run;
+    /* attitude (see attitude() in detect.c) */
+    float lean_turn;         /* lean from turn physics, deg, + = left */
+    float lean_hist[32];     /* lean_turn every 0.1 s, last 3.2 s */
+    double lean_hist_t;
+    unsigned lean_hist_n;
+    float right_acc[3];      /* learned lateral (right) axis, device frame */
+    float right_s;           /* seconds of turning used to learn it */
+    int axes_ok;
+    float roll_g, pitch_g;   /* gravity-based roll / pitch vs riding reference, deg */
     /* live outputs (for dashboards) */
+    float lean_deg;          /* best lean / roll estimate, deg, + = left */
+    float pitch_deg;
+    int lean_src;            /* 0 turn physics, 1 gravity + learned axes, 2 tilt only */
     float amag_g;
     float tilt_deg;
     float gyro;

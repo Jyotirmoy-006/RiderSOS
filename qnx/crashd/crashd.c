@@ -257,6 +257,10 @@ int main(int argc, char **argv)
         D->speed_kmh = det.speed_kmh;
         D->motion_g = det.motion_g;
         D->peak_g_10s = peak_hold;
+        D->lean_deg = det.lean_deg;
+        D->pitch_deg = det.pitch_deg;
+        D->lean_src = det.lean_src;
+        D->axes_ok = det.axes_ok;
         D->n_triggers = det.n_triggers;
         D->n_crash = det.n_crash;
         D->n_tipover = det.n_tipover;

@@ -17,7 +17,7 @@
 
 #define RS_SHM       "/ridersos"
 #define RS_MAGIC     0x52534f53u        /* "RSOS" */
-#define RS_VERSION   3
+#define RS_VERSION   4
 #define RS_SOS_DEV   "/dev/sos"
 #define RS_DATA      "/data/ridersos"
 
@@ -91,6 +91,9 @@ typedef struct {
     int state;               /* enum det_state */
     float amag_g, tilt_deg, gyro, speed_kmh, motion_g;
     float peak_g_10s;
+    float lean_deg, pitch_deg; /* attitude estimate, + = leaning left / nose up */
+    int lean_src;            /* 0 turn physics, 1 gravity + learned axes, 2 tilt only */
+    int axes_ok;             /* lateral axis of the bike learned from turns */
     uint64_t processed;      /* samples processed */
     uint64_t ticks, misses;  /* 1 kHz ticks, ticks over budget */
     uint64_t lost;           /* samples overwritten before processing */
@@ -121,7 +124,8 @@ enum sos_state { SOS_ARMED = 0, SOS_OBSERVING, SOS_COUNTDOWN, SOS_DISPATCHED, SO
 
 typedef struct {
     uint32_t id;
-    int verdict, kind, severity, outcome;    /* outcome: 0 open 1 cancelled 2 dispatched 3 resolved 4 notice */
+    int verdict, kind, severity, outcome;
+    int side;                /* +1 lying on its left, -1 right, 0 unknown */    /* outcome: 0 open 1 cancelled 2 dispatched 3 resolved 4 notice */
     double t_wall;           /* unix time */
     double t_trig;           /* sensor time of the trigger */
     uint32_t epoch;
@@ -172,7 +176,8 @@ typedef struct {
 typedef struct {
     int load_pct;            /* requested CPU load of the infotainment stack, all cores */
     int threads;
-    float fps;               /* map frames per second it manages to draw */
+    float fps;               /* map frames per second it manages to draw (target 60) */
+    float late_pct;          /* frames that missed their 16.7 ms slot */
     uint64_t frames;
     int crash_req, hang_req;
 } rs_info_t;

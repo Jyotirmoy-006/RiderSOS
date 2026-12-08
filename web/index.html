@@ -4,94 +4,148 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>RiderSOS - crash-call unit console</title>
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 108 108'%3E%3Cpath fill='%23E5383B' d='M54,16 L84,27 L84,52 C84,72 71,86 54,93 C37,86 24,72 24,52 L24,27 Z'/%3E%3Cpath fill='%23fff' d='M48,34h12v14h14v12h-14v14h-12v-14h-14v-12h14z'/%3E%3C/svg%3E">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 108 108'%3E%3Cpath fill='%23FF3B30' d='M54,16 L84,27 L84,52 C84,72 71,86 54,93 C37,86 24,72 24,52 L24,27 Z'/%3E%3Cpath fill='%23fff' d='M48,34h12v14h14v12h-14v14h-12v-14h-14v-12h14z'/%3E%3C/svg%3E">
 <style>
-:root{--bg:#0b0e13;--panel:#131821;--panel2:#0f131a;--line:#232a36;--text:#e8eaed;--dim:#8d96a3;--red:#e5383b;--green:#2ec27e;--amber:#f5c211;--blue:#62a0ea;--orange:#ff8c1a;--mono:ui-monospace,SFMono-Regular,Consolas,monospace}
+:root{
+  --bg:#08090c;--panel:#10141a;--panel2:#0b0e13;--line:#1e2530;--line2:#2a3341;
+  --text:#e9edf2;--dim:#8a94a3;--dim2:#5d6676;
+  --red:#ff3b30;--red2:#c4271f;--amber:#ffb703;--green:#2bd576;--cyan:#38bdf8;--blue:#5b8cff;--orange:#ff8a1f;
+  --mono:"Cascadia Mono","JetBrains Mono",ui-monospace,SFMono-Regular,Consolas,monospace;
+  --noise:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 0 0 0 .55 0'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23n)' opacity='.5'/%3E%3C/svg%3E");
+  --hazard:repeating-linear-gradient(-45deg,var(--amber) 0 14px,#111 14px 28px);
+}
 *{box-sizing:border-box}
-html,body{margin:0;background:var(--bg);color:var(--text);font:14px/1.4 system-ui,-apple-system,Segoe UI,Roboto,sans-serif}
-header{display:flex;align-items:center;gap:14px;padding:12px 20px;border-bottom:1px solid var(--line);background:#0d1117}
-header .logo{width:30px;height:30px}
-header h1{font-size:18px;margin:0;font-weight:700;letter-spacing:.2px}
-header .sub{color:var(--dim);font-size:12px}
+html,body{margin:0;color:var(--text);font:14px/1.45 "Segoe UI Variable","Segoe UI",system-ui,-apple-system,Roboto,sans-serif}
+body{background:radial-gradient(1200px 600px at 70% -10%,#1a1f2b 0,transparent 60%),radial-gradient(900px 500px at -10% 110%,#1b1210 0,transparent 55%),var(--bg);min-height:100vh}
+body::before{content:"";position:fixed;inset:0;background:var(--noise);opacity:.05;pointer-events:none;z-index:0}
+header,nav,main,#demo-banner{position:relative;z-index:1}
+header{display:flex;align-items:center;gap:14px;padding:12px 22px;border-bottom:1px solid var(--line);
+  background:linear-gradient(180deg,rgba(255,255,255,.03),transparent),repeating-linear-gradient(45deg,#0d1015 0 3px,#0b0d11 3px 6px)}
+header .logo{width:34px;height:34px;filter:drop-shadow(0 0 10px rgba(255,59,48,.45))}
+header h1{font-size:19px;margin:0;font-weight:800;letter-spacing:.3px}
+header h1 span{color:var(--red)}
+header .sub{color:var(--dim);font-size:12px;letter-spacing:.3px}
 header .sp{flex:1}
-.pill{padding:3px 10px;border-radius:99px;font-size:12px;border:1px solid var(--line);color:var(--dim);white-space:nowrap}
-.pill.ok{color:var(--green);border-color:#1f5d42}.pill.bad{color:var(--red);border-color:#6b2225}
-nav{display:flex;gap:4px;padding:8px 20px 0;border-bottom:1px solid var(--line)}
-nav button{background:none;border:0;color:var(--dim);padding:9px 14px;font:inherit;font-weight:600;cursor:pointer;border-bottom:2px solid transparent}
+.pill{padding:4px 11px;border-radius:99px;font-size:12px;border:1px solid var(--line2);color:var(--dim);white-space:nowrap;background:#0c0f14;font-weight:600}
+.pill::before{content:"";display:inline-block;width:7px;height:7px;border-radius:50%;background:currentColor;margin-right:7px;vertical-align:1px;opacity:.9}
+.pill.ok{color:var(--green);border-color:#1c5a3d}.pill.bad{color:var(--red);border-color:#6b2225}.pill.n::before{display:none}
+nav{display:flex;gap:2px;padding:0 22px;border-bottom:1px solid var(--line);background:#0a0c10}
+nav button{background:none;border:0;color:var(--dim);padding:12px 16px;font:inherit;font-weight:700;cursor:pointer;border-bottom:3px solid transparent;letter-spacing:.2px}
+nav button:hover{color:var(--text)}
 nav button.on{color:var(--text);border-color:var(--red)}
-main{padding:16px 20px 30px}
+main{padding:16px 22px 34px}
 .tab{display:none}.tab.on{display:block}
 .grid{display:grid;gap:14px}
-.g-live{grid-template-columns:1.35fr 1fr}
 .g3{grid-template-columns:repeat(3,1fr)}.g2{grid-template-columns:1fr 1fr}
-@media(max-width:1100px){.g-live,.g3,.g2{grid-template-columns:1fr}}
-.panel{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:14px 16px;min-width:0}
-.panel h2{font-size:12px;text-transform:uppercase;letter-spacing:1.2px;color:var(--dim);margin:0 0 10px;font-weight:700}
-.state{border-radius:12px;padding:18px 20px;border:1px solid var(--line);background:var(--panel2);transition:background .3s}
-.state .big{font-size:34px;font-weight:800;letter-spacing:.5px}
-.state .head{font-size:16px;margin-top:4px}
-.state .meta{color:var(--dim);margin-top:8px;font-size:13px}
-.state.armed .big{color:var(--green)}.state.obs .big{color:var(--amber)}
-.state.cd{background:#3a0d0f;border-color:#8a2427}.state.cd .big{color:#fff}
-.state.disp{background:#5c0f12;border-color:#c9302c;animation:pulse 1s infinite}.state.disp .big{color:#fff}
-.state.res .big{color:var(--blue)}.state.notice .big{color:var(--orange)}.state.off .big{color:var(--dim)}
-@keyframes pulse{50%{background:#7a1418}}
-.cdbar{height:8px;border-radius:4px;background:#2a1012;margin-top:12px;overflow:hidden;display:none}
-.cdbar i{display:block;height:100%;background:var(--red);width:100%;transition:width .1s linear}
+.panel{background:linear-gradient(180deg,rgba(255,255,255,.025),rgba(255,255,255,0) 40%),var(--panel);border:1px solid var(--line);border-radius:14px;padding:14px 16px;min-width:0;box-shadow:0 1px 0 rgba(255,255,255,.03) inset,0 10px 30px rgba(0,0,0,.25)}
+.panel h2{font-size:11px;text-transform:uppercase;letter-spacing:1.6px;color:var(--dim);margin:0 0 10px;font-weight:800;display:flex;align-items:center;gap:8px}
+.panel h2 .tag{margin-left:auto}
 .kv{display:grid;grid-template-columns:auto 1fr;gap:4px 14px;font-size:13px}
 .kv b{color:var(--dim);font-weight:500}
 .mono{font-family:var(--mono)}
-.big-num{font-size:30px;font-weight:800;font-family:var(--mono)}
+.big-num{font-size:30px;font-weight:800;font-family:var(--mono);letter-spacing:-.5px}
 .unit{color:var(--dim);font-size:13px;margin-left:4px}
 .metric{display:flex;flex-direction:column;gap:2px}
 .metric .lbl{color:var(--dim);font-size:12px}
 .row{display:flex;gap:18px;flex-wrap:wrap;align-items:flex-end}
 canvas{width:100%;display:block}
+#g-lean{height:104px}#g-imp{height:62px}#chart{height:56px}#hist-rt,#hist-sh{height:96px}#bb{height:260px}
 .btns{display:flex;flex-wrap:wrap;gap:8px}
-.btn{background:#1d2430;border:1px solid var(--line);color:var(--text);padding:8px 12px;border-radius:8px;font:inherit;font-weight:600;cursor:pointer}
-.btn:hover{border-color:#3b4556}.btn.red{background:#5c1517;border-color:#8a2427}.btn.green{background:#14402c;border-color:#1f5d42}
-.btn.amber{background:#3d330c;border-color:#6b5a14}
-.btn:disabled{opacity:.45;cursor:default}
-.ev{font-family:var(--mono);font-size:12px;max-height:300px;overflow:auto}
-.ev div{padding:2px 0;border-bottom:1px solid #1a2029;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.ev .l1{color:var(--green)}.ev .l2{color:var(--amber)}.ev .l3{color:#ff6b6e}
-.ev .src{color:var(--dim);display:inline-block;width:56px}
+.btn{background:linear-gradient(180deg,#202734,#1a202b);border:1px solid var(--line2);color:var(--text);padding:8px 12px;border-radius:9px;font:inherit;font-weight:700;cursor:pointer;font-size:13px;transition:transform .05s,border-color .15s}
+.btn:hover{border-color:#455063}.btn:active{transform:translateY(1px)}
+.btn.red{background:linear-gradient(180deg,#5e1714,#4a110f);border-color:#8a2420}
+.btn.green{background:linear-gradient(180deg,#123e2a,#0f3122);border-color:#1f6142}
+.btn.amber{background:linear-gradient(180deg,#45360a,#372b08);border-color:#7a6112}
+.btn.big{padding:11px 16px;font-size:15px}
+.ev{font-family:var(--mono);font-size:12px;max-height:250px;overflow:auto}
+.ev div{padding:3px 0;border-bottom:1px solid #161b23;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ev .l1{color:var(--green)}.ev .l2{color:var(--amber)}.ev .l3{color:#ff6b62}
+.ev .src{color:var(--dim2);display:inline-block;width:56px}
 table{width:100%;border-collapse:collapse;font-size:13px}
-th{text-align:left;color:var(--dim);font-weight:600;font-size:12px;padding:6px 8px;border-bottom:1px solid var(--line)}
-td{padding:6px 8px;border-bottom:1px solid #1a2029;vertical-align:top}
-tr.sel td{background:#1a2130}
-tr.click{cursor:pointer}tr.click:hover td{background:#171d27}
-.tag{display:inline-block;padding:1px 8px;border-radius:99px;font-size:11px;font-weight:700}
-.t-crash{background:#5c1517;color:#ffb3b4}.t-tip{background:#4a300c;color:#ffc98a}.t-ok{background:#14402c;color:#9be8c1}
-.t-blue{background:#16304f;color:#a8cdf7}.t-dim{background:#222934;color:#aab2bf}
-.bar{height:10px;border-radius:5px;background:#202734;overflow:hidden}
+th{text-align:left;color:var(--dim);font-weight:700;font-size:11px;letter-spacing:.8px;text-transform:uppercase;padding:7px 8px;border-bottom:1px solid var(--line)}
+td{padding:7px 8px;border-bottom:1px solid #161b23;vertical-align:top}
+tr.sel td{background:#18202c}
+tr.click{cursor:pointer}tr.click:hover td{background:#141a23}
+.tag{display:inline-block;padding:2px 9px;border-radius:99px;font-size:11px;font-weight:800;letter-spacing:.3px}
+.t-crash{background:#5c1517;color:#ffb3ae}.t-tip{background:#4a300c;color:#ffc98a}.t-ok{background:#123d2a;color:#9be8c1}
+.t-blue{background:#16304f;color:#a8cdf7}.t-dim{background:#1f2631;color:#aab2bf}
+.bar{height:10px;border-radius:5px;background:#1b212b;overflow:hidden}
 .bar i{display:block;height:100%}
-.vs{display:grid;grid-template-columns:1fr 1fr;gap:12px}
-.vs .side{border:1px solid var(--line);border-radius:10px;padding:12px;background:var(--panel2)}
-.vs .side.good{border-color:#1f5d42}.vs .side.bad{border-color:#6b2225}
 .note{color:var(--dim);font-size:12px;margin-top:8px}
+a{color:var(--cyan)}
+select{background:#1a202b;color:var(--text);border:1px solid var(--line2);border-radius:9px;padding:7px;font:inherit;font-weight:600}
+
+/* ---------- live tab ---------- */
+.live{display:grid;grid-template-columns:minmax(0,1.65fr) minmax(320px,1fr);gap:14px}
+@media(max-width:1150px){.live,.g3,.g2{grid-template-columns:1fr}}
+.stage{position:relative;padding:0;overflow:hidden;border-radius:16px;border:1px solid #232b37;background:#05070a;aspect-ratio:2/1}
+.stage canvas{position:absolute;inset:0;width:100%;height:100%}
+.hud{position:absolute;inset:0;pointer-events:none;font-family:var(--mono)}
+.hud .tl{position:absolute;left:16px;top:14px;display:flex;flex-direction:column;gap:6px}
+.chip{display:inline-flex;align-items:center;gap:8px;padding:6px 12px;border-radius:8px;background:rgba(8,10,14,.72);border:1px solid rgba(255,255,255,.08);backdrop-filter:blur(6px);font:700 13px/1 system-ui;letter-spacing:.6px}
+.chip i{width:9px;height:9px;border-radius:50%;background:currentColor;box-shadow:0 0 10px currentColor}
+.chip.s0{color:var(--green)}.chip.s1{color:var(--amber)}.chip.s2,.chip.s3{color:#fff;background:rgba(160,20,16,.85);border-color:#ff5a4f}.chip.s4{color:var(--blue)}.chip.s5{color:var(--orange)}.chip.s6{color:var(--dim)}
+.chip.small{font-weight:600;font-size:11px;color:#cfd6df}
+.hud .tr{position:absolute;right:18px;top:12px;text-align:right;text-shadow:0 2px 12px #000}
+.hud .tr .v{font-size:54px;font-weight:800;line-height:1;letter-spacing:-2px}
+.hud .tr .u{font:700 12px system-ui;color:#c9d1dc;letter-spacing:2px}
+.hud .tr .g{font:600 12px var(--mono);color:#aeb8c6;margin-top:4px}
+.hud .bl{position:absolute;left:16px;bottom:14px;font:600 12px system-ui;color:#c9d1dc;text-shadow:0 1px 6px #000}
+.hud .br{position:absolute;right:16px;bottom:14px;font:600 11px system-ui;color:#9aa4b2;text-shadow:0 1px 6px #000;text-align:right}
+.hud .cd{position:absolute;left:50%;top:44%;transform:translate(-50%,-50%);display:none;flex-direction:column;align-items:center;gap:6px;text-align:center}
+.hud .cd .ring{width:150px;height:150px;border-radius:50%;display:grid;place-items:center;background:conic-gradient(var(--red) calc(var(--p)*1%),rgba(255,255,255,.08) 0);box-shadow:0 0 50px rgba(255,59,48,.55)}
+.hud .cd .ring b{width:124px;height:124px;border-radius:50%;background:rgba(10,4,4,.88);display:grid;place-items:center;font-size:58px;color:#fff}
+.hud .cd .t{font:800 20px system-ui;letter-spacing:1px;color:#fff;text-shadow:0 2px 10px #000}
+.hud .cd .s{font:600 13px system-ui;color:#ffd7d3;text-shadow:0 2px 10px #000}
+.hud .banner{position:absolute;left:0;right:0;top:0;height:10px;background:var(--hazard);display:none}
+.hud .banner.b{top:auto;bottom:0}
+.hud .wait{position:absolute;inset:0;display:none;place-items:center;font:700 15px system-ui;color:#c9d1dc;background:rgba(5,7,10,.55)}
+.situ{border-radius:14px;padding:16px 18px;border:1px solid var(--line);background:var(--panel)}
+.situ .big{font-size:26px;font-weight:900;letter-spacing:.4px}
+.situ .head{font-size:15px;margin-top:4px}
+.situ .meta{color:var(--dim);margin-top:8px;font-size:12px}
+.situ.armed .big{color:var(--green)}.situ.obs{border-color:#6b5a14}.situ.obs .big{color:var(--amber)}
+.situ.cd{background:linear-gradient(#3a0d0c,#2a0908);border-color:#8a2420}.situ.cd .big{color:#fff}
+.situ.disp{background:#5c0f0c;border-color:#d4352b;animation:pulse 1s infinite}.situ.disp .big{color:#fff}
+.situ.res .big{color:var(--blue)}.situ.notice .big{color:var(--orange)}.situ.off .big{color:var(--dim)}
+@keyframes pulse{50%{background:#7a1612}}
+.cdbar{height:8px;border-radius:4px;background:#2a1010;margin-top:12px;overflow:hidden;display:none}
+.cdbar i{display:block;height:100%;background:var(--red);width:100%;transition:width .1s linear}
+.cluster{display:grid;grid-template-columns:1.05fr 1fr .8fr 1.1fr;gap:12px;margin-top:14px}
+@media(max-width:1150px){.cluster{grid-template-columns:1fr 1fr}}
+.inst{padding:12px 14px}
+.inst .val{font:800 26px var(--mono);letter-spacing:-.5px}
+.inst .sub{color:var(--dim);font-size:11px}
+.steps{display:flex;gap:4px;margin-top:6px}
+.steps span{flex:1;text-align:center;padding:6px 2px;border-radius:7px;background:#151a22;color:var(--dim2);font-size:11px;font-weight:800;letter-spacing:.4px;border:1px solid #1d2430}
+.steps span.on{color:#0b0e13;background:var(--green);border-color:var(--green)}
+.steps span.on.a{background:var(--amber);border-color:var(--amber)}
+.steps span.on.r{background:var(--red);border-color:var(--red);color:#fff}
+.sms{background:#0d1a14;border:1px solid #1d4a35;border-radius:14px 14px 14px 4px;padding:10px 12px;font-size:13px;white-space:pre-wrap;max-height:150px;overflow:auto;color:#d9f5e7}
+.sms.empty{background:var(--panel2);border-color:var(--line);color:var(--dim)}
+.scn-g{margin-bottom:8px}.scn-g .lbl{font-size:11px;color:var(--dim);font-weight:800;letter-spacing:1.2px;text-transform:uppercase;margin:4px 0 6px}
+#map{height:190px;border-radius:10px;background:#0a0d12;border:1px solid var(--line)}
+/* ---------- proof ---------- */
+.vs{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.vs .side{border:1px solid var(--line);border-radius:12px;padding:12px;background:var(--panel2)}
+.vs .side.good{border-color:#1c5a3d;box-shadow:inset 0 3px 0 var(--green)}.vs .side.bad{border-color:#6b2225;box-shadow:inset 0 3px 0 var(--red)}
 .proc{display:grid;grid-template-columns:repeat(6,1fr);gap:8px}
-.proc>div{border:1px solid var(--line);border-radius:8px;padding:8px;background:var(--panel2);font-size:12px}
-.proc .n{font-weight:700;font-size:13px}
-.proc .dead{border-color:#8a2427;background:#2a0f11}
-.msg{white-space:pre-wrap;font-family:var(--mono);font-size:12px;background:var(--panel2);border:1px solid var(--line);border-radius:8px;padding:10px;max-height:150px;overflow:auto}
-a{color:var(--blue)}
-.big-ok{font-size:44px;font-weight:800}
-select{background:#1d2430;color:var(--text);border:1px solid var(--line);border-radius:8px;padding:7px;font:inherit}
-.bike{width:100%;height:150px}
+.proc>div{border:1px solid var(--line);border-radius:10px;padding:9px;background:var(--panel2);font-size:12px}
+.proc .n{font-weight:800;font-size:13px}
+.proc .dead{border-color:#8a2420;background:#2a0f0e}
 </style>
 </head>
 <body>
 <header>
-  <svg class="logo" viewBox="0 0 108 108"><path fill="#E5383B" d="M54,16 L84,27 L84,52 C84,72 71,86 54,93 C37,86 24,72 24,52 L24,27 Z"/><path fill="#fff" d="M48,34h12v14h14v12h-14v14h-12v-14h-14v-12h14z"/></svg>
-  <div><h1>RiderSOS</h1><div class="sub">Two-wheeler crash-call unit &middot; QNX OS 8.0</div></div>
+  <svg class="logo" viewBox="0 0 108 108"><path fill="#FF3B30" d="M54,16 L84,27 L84,52 C84,72 71,86 54,93 C37,86 24,72 24,52 L24,27 Z"/><path fill="#fff" d="M48,34h12v14h14v12h-14v14h-12v-14h-14v-12h14z"/></svg>
+  <div><h1>Rider<span>SOS</span></h1><div class="sub">Two-wheeler crash-call unit &middot; QNX OS 8.0</div></div>
   <div class="sp"></div>
   <span class="pill" id="p-link">sensors offline</span>
   <span class="pill" id="p-gps">GNSS -</span>
   <span class="pill" id="p-rt">real-time -</span>
-  <span class="pill" id="p-up">-</span>
+  <span class="pill n" id="p-up">-</span>
 </header>
-<div id="demo-banner" style="display:none;background:#3d330c;color:#ffe08a;padding:8px 20px;font-size:13px;border-bottom:1px solid #6b5a14">Recorded session from the RiderSOS unit running on QNX OS 8.0 (QEMU). Buttons are disabled here; run the unit yourself: <a href="https://github.com/Jyotirmoy-006/RiderSOS">github.com/Jyotirmoy-006/RiderSOS</a></div>
+<div id="demo-banner" style="display:none;background:var(--hazard);padding:3px 0"><div style="background:#1a1503;color:#ffe08a;padding:7px 22px;font-size:13px">Recorded session from the RiderSOS unit running on QNX OS 8.0 (QEMU), replayed in your browser. Buttons are disabled here; run the unit yourself: <a href="https://github.com/Jyotirmoy-006/RiderSOS">github.com/Jyotirmoy-006/RiderSOS</a></div></div>
 <nav>
   <button data-t="live" class="on">Live ride</button>
   <button data-t="proof">Real-time proof</button>
@@ -101,9 +155,29 @@ select{background:#1d2430;color:var(--text);border:1px solid var(--line);border-
 <main>
 <!-- ============================================================ LIVE -->
 <section class="tab on" id="t-live">
- <div class="grid g-live">
-  <div class="grid">
-   <div class="state off" id="state">
+ <div class="live">
+  <div>
+   <div class="stage" id="stage">
+     <canvas id="scene"></canvas>
+     <div class="hud">
+       <div class="banner" id="hz1"></div><div class="banner b" id="hz2"></div>
+       <div class="tl"><span class="chip s6" id="hud-state"><i></i><span>OFFLINE</span></span><span class="chip small" id="hud-src">-</span></div>
+       <div class="tr"><div class="v" id="hud-kmh">0</div><div class="u">KM/H</div><div class="g" id="hud-gps">GNSS -</div></div>
+       <div class="cd" id="hud-cd"><div class="ring" id="hud-ring" style="--p:100"><b id="hud-sec">15</b></div><div class="t">CRASH DETECTED</div><div class="s">Calling for help unless the rider taps I'M OK</div></div>
+       <div class="bl" id="hud-lean">lean -</div>
+       <div class="br" id="hud-note">what the unit measures, drawn live</div>
+       <div class="wait" id="hud-wait">Waiting for sensors &middot; connect the phone or play a scenario &rarr;</div>
+     </div>
+   </div>
+   <div class="cluster">
+     <div class="panel inst"><h2>Lean angle</h2><canvas id="g-lean" height="104"></canvas><div class="sub" id="lean-src">-</div></div>
+     <div class="panel inst"><h2>Impact</h2><canvas id="g-imp" height="70"></canvas><div class="row" style="margin-top:6px"><div class="metric"><span class="lbl">now</span><span class="val" id="m-a">-</span></div><div class="metric"><span class="lbl">peak 10 s</span><span class="val" id="m-peak">-</span></div></div></div>
+     <div class="panel inst"><h2>Speed &amp; tilt</h2><div class="metric"><span class="lbl">GNSS speed</span><span><span class="val" id="m-kmh">-</span><span class="unit">km/h</span></span></div><div class="metric" style="margin-top:6px"><span class="lbl">tilt vs riding</span><span><span class="val" id="m-tilt">-</span><span class="unit">deg</span></span></div></div>
+     <div class="panel inst"><h2>Detector <span class="tag t-dim" id="m-axes">axes -</span></h2><div class="steps" id="steps"><span>CALIB</span><span>RIDING</span><span>CHECK</span><span>DOWN</span></div><div class="sub" id="m-det" style="margin-top:8px">-</div><canvas id="chart" height="56" style="margin-top:6px"></canvas></div>
+   </div>
+  </div>
+  <div class="grid" style="align-content:start">
+   <div class="situ off" id="state">
      <div class="big" id="st-big">OFFLINE</div>
      <div class="head" id="st-head">Waiting for the unit ...</div>
      <div class="cdbar" id="cdbar"><i id="cdfill"></i></div>
@@ -111,44 +185,29 @@ select{background:#1d2430;color:var(--text);border:1px solid var(--line);border-
      <div class="btns" style="margin-top:12px" id="st-btns"></div>
    </div>
    <div class="panel">
-     <h2>Motion (what the unit feels)</h2>
-     <canvas id="chart" height="190"></canvas>
-     <div class="row" style="margin-top:8px">
-       <div class="metric"><span class="lbl">acceleration</span><span><span class="big-num" id="m-a">-</span><span class="unit">g</span></span></div>
-       <div class="metric"><span class="lbl">tilt vs. riding</span><span><span class="big-num" id="m-tilt">-</span><span class="unit">deg</span></span></div>
-       <div class="metric"><span class="lbl">speed (GNSS)</span><span><span class="big-num" id="m-kmh">-</span><span class="unit">km/h</span></span></div>
-       <div class="metric"><span class="lbl">detector</span><span class="big-num" style="font-size:20px" id="m-det">-</span></div>
-       <div class="metric"><span class="lbl">peak (10 s)</span><span><span class="big-num" style="font-size:20px" id="m-peak">-</span><span class="unit">g</span></span></div>
+     <h2>Play a ride into the unit <span class="tag t-dim">same TCP link as the phone</span></h2>
+     <div id="scn"></div>
+     <div class="btns" style="margin-top:4px">
+       <button class="btn red" onclick="cmd('sos')">Manual SOS</button>
+       <button class="btn green" onclick="cmd('cancel')">Rider OK</button>
+       <button class="btn" onclick="cmd('resolve')">Desk: close</button>
+       <button class="btn" onclick="cmd('stop')">Stop</button>
+       <select id="cd" onchange="cmd('countdown '+this.value)"><option value="10">10 s window</option><option value="15" selected>15 s window</option><option value="20">20 s window</option><option value="30">30 s window</option></select>
      </div>
-     <div class="note">Tilt is measured against the learned riding position. Cornering keeps it near 0&deg; (the force stays on the bike's own axis); a bike on the ground reads ~90&deg;.</div>
    </div>
-  </div>
-  <div class="grid">
    <div class="panel">
-     <h2>Rider</h2>
-     <div class="kv">
-       <b>name</b><span id="r-name">-</span>
-       <b>blood</b><span id="r-blood">-</span>
+     <h2>Position (GNSS) <span class="tag t-dim" id="map-tag">-</span></h2>
+     <canvas id="map"></canvas>
+     <div class="kv" style="margin-top:10px">
+       <b>rider</b><span><span id="r-name">-</span> &middot; blood <span id="r-blood">-</span></span>
        <b>contacts</b><span id="r-contacts" class="mono">-</span>
        <b>sensor head</b><span id="r-dev">-</span>
        <b>location</b><span id="r-loc">-</span>
      </div>
    </div>
    <div class="panel">
-     <h2>Try it - play a ride into the unit</h2>
-     <div class="btns" id="scn"></div>
-     <div class="btns" style="margin-top:10px">
-       <button class="btn red" onclick="cmd('sos')">Manual SOS</button>
-       <button class="btn green" onclick="cmd('cancel')">Rider OK (cancel)</button>
-       <button class="btn" onclick="cmd('resolve')">Desk: close incident</button>
-       <button class="btn" onclick="cmd('stop')">Stop scenario</button>
-       <select id="cd" onchange="cmd('countdown '+this.value)"><option value="10">10 s window</option><option value="15" selected>15 s window</option><option value="20">20 s window</option><option value="30">30 s window</option></select>
-     </div>
-     <div class="note">Scenarios stream through the same TCP sensor link the phone uses; the unit cannot tell them apart.</div>
-   </div>
-   <div class="panel">
      <h2>Message to emergency contacts</h2>
-     <div class="msg" id="out">No message yet.</div>
+     <div class="sms empty" id="out">No message yet.</div>
      <div class="note" id="out-st"></div>
    </div>
    <div class="panel">
@@ -166,23 +225,23 @@ select{background:#1d2430;color:var(--text);border:1px solid var(--line);border-
    <h2>Same detector, same machine - only the scheduling differs</h2>
    <div class="vs">
      <div class="side good">
-       <div style="font-weight:700">RiderSOS crash path <span class="tag t-ok">QNX SCHED_FIFO 60, pinned CPU 0</span></div>
+       <div style="font-weight:800">RiderSOS crash path <span class="tag t-ok">QNX SCHED_FIFO 60, pinned CPU 0</span></div>
        <div class="row" style="margin-top:8px">
          <div class="metric"><span class="lbl">sample &rarr; verdict p99</span><span><span class="big-num" id="v-p99">-</span><span class="unit">&micro;s</span></span></div>
          <div class="metric"><span class="lbl">worst</span><span><span class="big-num" id="v-max">-</span><span class="unit">&micro;s</span></span></div>
          <div class="metric"><span class="lbl">deadline misses caused in QNX</span><span class="big-num" id="v-miss">-</span></div>
          <div class="metric"><span class="lbl">samples lost</span><span class="big-num" id="v-lost">-</span></div>
        </div>
-       <canvas id="hist-rt" height="90" style="margin-top:8px"></canvas>
+       <canvas id="hist-rt" height="96" style="margin-top:8px"></canvas>
      </div>
      <div class="side bad">
-       <div style="font-weight:700">Same code as an ordinary app <span class="tag t-crash">round robin 12, shares CPU with infotainment</span></div>
+       <div style="font-weight:800">Same code as an ordinary app <span class="tag t-crash">round robin 12, shares CPU with infotainment</span></div>
        <div class="row" style="margin-top:8px">
          <div class="metric"><span class="lbl">sample &rarr; verdict p99</span><span><span class="big-num" id="s-p99">-</span><span class="unit">&micro;s</span></span></div>
          <div class="metric"><span class="lbl">worst</span><span><span class="big-num" id="s-max">-</span><span class="unit">&micro;s</span></span></div>
          <div class="metric"><span class="lbl">samples lost</span><span class="big-num" id="s-lost">-</span></div>
        </div>
-       <canvas id="hist-sh" height="90" style="margin-top:8px"></canvas>
+       <canvas id="hist-sh" height="96" style="margin-top:8px"></canvas>
      </div>
    </div>
    <div class="note" id="stall-note"></div>
@@ -190,10 +249,11 @@ select{background:#1d2430;color:var(--text);border:1px solid var(--line);border-
   </div>
   <div class="grid g2">
    <div class="panel">
-    <h2>Noisy neighbour: infotainment &amp; navigation</h2>
+    <h2>Noisy neighbour: navigation &amp; infotainment</h2>
     <div class="row">
-      <div class="metric"><span class="lbl">CPU demand on every core</span><span><span class="big-num" id="i-load">0</span><span class="unit">%</span></span></div>
-      <div class="metric"><span class="lbl">map frames / s</span><span class="big-num" id="i-fps">-</span></div>
+      <div class="metric"><span class="lbl">service load on every core</span><span><span class="big-num" id="i-load">0</span><span class="unit">%</span></span></div>
+      <div class="metric"><span class="lbl">map frames / s (target 60)</span><span class="big-num" id="i-fps">-</span></div>
+      <div class="metric"><span class="lbl">late map frames</span><span><span class="big-num" id="i-late">-</span><span class="unit">%</span></span></div>
     </div>
     <div class="btns" style="margin-top:10px">
       <button class="btn" onclick="cmd('load 0')">Idle</button>
@@ -202,6 +262,7 @@ select{background:#1d2430;color:var(--text);border:1px solid var(--line);border-
       <button class="btn red" onclick="cmd('crash infod')">Crash infotainment</button>
       <button class="btn red" onclick="cmd('hang infod')">Freeze infotainment</button>
     </div>
+    <div class="note">The map stutters under load like an overloaded cockpit does. The crash path does not share its fate.</div>
    </div>
    <div class="panel">
     <h2>Kill the safety chain (it comes back)</h2>
@@ -223,7 +284,7 @@ select{background:#1d2430;color:var(--text);border:1px solid var(--line);border-
       <div class="row"><div class="metric"><span class="lbl">verdict &rarr; sosd (pulse at prio 60)</span><span><span class="big-num" id="h-last">-</span><span class="unit">&micro;s</span></span></div>
       <div class="metric"><span class="lbl">worst</span><span><span class="big-num" id="h-max">-</span><span class="unit">&micro;s</span></span></div></div></div>
     <div class="panel"><h2>Timer</h2>
-      <div class="row"><div class="metric"><span class="lbl">1 kHz wake-up lateness, worst</span><span><span class="big-num" id="t-jit">-</span><span class="unit">&micro;s</span></span></div>
+      <div class="row"><div class="metric"><span class="lbl">1 kHz tick interval error, worst</span><span><span class="big-num" id="t-jit">-</span><span class="unit">&micro;s</span></span></div>
       <div class="metric"><span class="lbl">worst tick</span><span><span class="big-num" id="t-tick">-</span><span class="unit">&micro;s</span></span></div></div></div>
     <div class="panel"><h2>Sensor link</h2>
       <div class="row"><div class="metric"><span class="lbl">rate</span><span><span class="big-num" id="l-hz">-</span><span class="unit">Hz</span></span></div>
@@ -238,8 +299,8 @@ select{background:#1d2430;color:var(--text);border:1px solid var(--line);border-
  <div class="grid">
   <div class="panel">
    <h2>Incidents</h2>
-   <table><thead><tr><th>#</th><th>time</th><th>verdict</th><th>what</th><th>speed</th><th>peak</th><th>severity</th><th>outcome</th><th>detect</th><th>black box (SHA-256)</th></tr></thead>
-   <tbody id="inc-rows"><tr><td colspan="10" style="color:var(--dim)">No incidents yet. Play a crash scenario from the Live tab.</td></tr></tbody></table>
+   <table><thead><tr><th>#</th><th>time</th><th>verdict</th><th>what</th><th>bike lies</th><th>speed</th><th>peak</th><th>severity</th><th>outcome</th><th>detect</th><th>black box (SHA-256)</th></tr></thead>
+   <tbody id="inc-rows"><tr><td colspan="11" style="color:var(--dim)">No incidents yet. Play a crash scenario from the Live tab.</td></tr></tbody></table>
   </div>
   <div class="panel">
    <h2>Black box - 10 s before and after the trigger</h2>
@@ -259,11 +320,11 @@ select{background:#1d2430;color:var(--text);border:1px solid var(--line);border-
      <button class="btn" onclick="cmd('lab 50')">Run 50 per scenario</button>
      <button class="btn" onclick="cmd('lab 200')">Run 200 per scenario</button>
      <button class="btn" onclick="cmd('lab 1000')">Run 1000 per scenario</button>
-     <span class="pill" id="lab-st">-</span>
+     <span class="pill n" id="lab-st">-</span>
    </div>
    <div class="row" style="margin-top:14px" id="lab-sum"></div>
    <table style="margin-top:12px"><thead><tr><th>scenario</th><th>expected</th><th>runs</th><th>correct</th><th></th><th>alerts</th><th>time to verdict</th></tr></thead><tbody id="lab-rows"></tbody></table>
-   <div class="note">Each run draws a new seed: speed, lean, impact strength, sensor mounting orientation (any), sample rate (100-400 Hz with jitter), accelerometer range (8 g / 16 g clipping), noise and GNSS lag. These are physics-model scenarios, not field crashes; recorded real rides (.rsl from the app) replay through the same unit with <span class="mono">ridesim -f</span>. "Phone falls off its mount" is reported for information: it rings the countdown (the rider cancels); the production unit is bolted to the frame.</div>
+   <div class="note">Each run draws a new seed: speed, lean, impact strength, sensor mounting orientation (any), sample rate (100-400 Hz with jitter), accelerometer range (8 g / 16 g clipping), noise and GNSS lag. These are physics-model scenarios, not field crashes; recorded real rides (.rsl from the app) replay through the same unit with <span class="mono">ridesim -f</span>. "Phone falls off its mount" is reported for information: it rings the countdown (the rider cancels); the production unit is bolted to the frame. Lean is compared with the model's true lean while riding; fall side with the side the modelled bike ends up on.</div>
   </div>
  </div>
 </section>
@@ -276,39 +337,43 @@ const DEMO = !!window.RIDERSOS_DEMO || new URLSearchParams(location.search).has(
 const API_INC = DEMO ? 'demo/' : '/api/incident/';
 const ST = ['ARMED','CHECKING','CRASH DETECTED','HELP DISPATCHED','RESOLVED','BIKE DOWN (PARKED)','OFFLINE'];
 const STC = ['armed','obs','cd','disp','res','notice','off'];
-const DET = ['calibrating','riding','checking','DOWN'];
+const DET = ['calibrating the mount','riding','checking a hard event','bike DOWN'];
 const KIND = ['manual SOS','slide-out (lowside)','thrown (highside)','collision','hit while stopped','parked tip-over','road shock','device drop','unclear'];
 const OUT = ['open','cancelled by rider','help dispatched','resolved','notice only'];
-const SCN = [['lowside','Slide-out crash','red'],['highside','Highside','red'],['collision','Collision','red'],['rearend','Rear-ended at light','red'],['slowfall','Low-speed fall','red'],['nogps','Crash in tunnel (no GNSS)','red'],
-             ['pothole','Pothole','green'],['bump','Speed bump','green'],['hardbrake','Emergency stop','green'],['corners','Hard cornering','green'],['rough','Gravel road','green'],['drop','Phone dropped','green'],['tipover','Parked tip-over','amber'],['ride','Normal ride','']];
-let F = null, last = 0, series = [], selInc = null, labLoaded = 0, wasLab = 0;
-
+const LSRC = ['turn physics: asin(v·ωz / g)','gravity + learned bike axes','tilt only (axes not learned yet)'];
+const SCN = {
+  'Crashes': [['lowside','Slide-out','red'],['highside','Highside','red'],['collision','Collision','red'],['rearend','Rear-ended at light','red'],['slowfall','Low-speed fall','red'],['nogps','Tunnel (no GNSS)','red']],
+  'Everyday riding - must stay silent': [['ride','City ride',''],['corners','Hard cornering','green'],['pothole','Pothole','green'],['bump','Speed bump','green'],['hardbrake','Emergency stop','green'],['rough','Gravel road','green'],['drop','Phone dropped','green'],['tipover','Parked tip-over','amber']]};
+let F = null, last = 0, series = [], selInc = null, wasLab = 0;
 const tabQ = new URLSearchParams(location.search).get('tab');
+
 document.querySelectorAll('nav button').forEach(b => b.onclick = () => {
   document.querySelectorAll('nav button').forEach(x => x.classList.toggle('on', x === b));
   document.querySelectorAll('.tab').forEach(t => t.classList.toggle('on', t.id === 't-' + b.dataset.t));
   if (b.dataset.t === 'lab') loadLab();
   resize();
 });
-$('scn').innerHTML = SCN.map(s => `<button class="btn ${s[2]}" onclick="cmd('inject ${s[0]}')">${s[1]}</button>`).join('');
+$('scn').innerHTML = Object.entries(SCN).map(([g, l]) => `<div class="scn-g"><div class="lbl">${g}</div><div class="btns">${l.map(s => `<button class="btn ${s[2]}" onclick="cmd('inject ${s[0]}')">${s[1]}</button>`).join('')}</div></div>`).join('');
 
 async function cmd(c) {
+  if (DEMO) { toast('This is a recorded session from the QNX unit. Controls work on a live unit - see github.com/Jyotirmoy-006/RiderSOS'); return; }
   try {
     const r = await fetch('/api/cmd', {method: 'POST', body: c});
     if (!r.ok) toast((await r.text()) || r.status);
   } catch (e) { toast('unit not reachable'); }
 }
-function toast(m) { const e = $('ev'); e.insertAdjacentHTML('afterbegin', `<div class="l3"><span class="src">console</span> ${esc(m)}</div>`); }
+function toast(m) { $('ev').insertAdjacentHTML('afterbegin', `<div class="l3"><span class="src">console</span> ${esc(m)}</div>`); }
 function esc(s) { return String(s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c])); }
 function fmt(v, d = 0) { return (v === undefined || v === null || isNaN(v)) ? '-' : Number(v).toFixed(d); }
 function hhmmss(t) { return new Date(t * 1000).toLocaleTimeString(); }
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 
 async function demoPlay() {
   const txt = await (await fetch('demo/frames.jsonl')).text();
   const frames = txt.split('\n').filter(l => l.trim()).map(l => JSON.parse(l));
   let i = 0;
   setInterval(() => {
-    if (i >= frames.length) { i = 0; series = []; $('ev').innerHTML = ''; incKey = ''; }
+    if (i >= frames.length) { i = 0; series = []; $('ev').innerHTML = ''; incKey = ''; track = []; }
     F = frames[i++]; last = Date.now(); onFrame(F);
   }, 100);
 }
@@ -321,48 +386,66 @@ function connect() {
   es.onerror = () => { es.close(); setTimeout(connect, 1500); };
 }
 connect();
-setInterval(() => { if (!new URLSearchParams(location.search).get('shot') && Date.now() - last > 2500) { $('st-big').textContent = 'UNIT NOT REACHABLE'; $('state').className = 'state off'; } }, 1000);
+setInterval(() => { if (!new URLSearchParams(location.search).get('shot') && Date.now() - last > 2500) { $('st-big').textContent = 'UNIT NOT REACHABLE'; $('state').className = 'situ off'; } }, 1000);
 
+/* ================================================================ frames */
+let track = [], lastFix = null, heading = 0;
 function onFrame(f) {
-  // header pills
-  const L = f.link;
+  const L = f.link, d = f.det, s = f.sos;
   pill('p-link', L.c ? `${L.src === 2 ? 'scenario' : 'phone'} ${fmt(L.hz)} Hz` : 'sensors offline', L.c);
   pill('p-gps', f.gps.fix ? `GNSS ±${fmt(f.gps.acc)} m` : 'GNSS no fix', f.gps.fix);
-  pill('p-rt', `crash path p99 ${fmt(f.det.p99)} µs`, f.det.run && f.det.p99 < 1000);
-  $('p-up').textContent = 'up ' + Math.floor(f.up / 60) + ' min';
+  pill('p-rt', `crash path p99 ${fmt(d.p99)} µs`, d.run && d.p99 < 1000);
+  $('p-up').textContent = 'unit up ' + Math.floor(f.up / 60) + ' min';
 
-  // state
-  const s = f.sos, el = $('state');
-  el.className = 'state ' + (STC[s.st] || 'off');
+  // situation card
+  const el = $('state');
+  el.className = 'situ ' + (STC[s.st] || 'off');
   $('st-big').textContent = s.st === 2 ? `CRASH DETECTED - ${Math.ceil(s.rem)} s` : ST[s.st];
   $('st-head').textContent = s.head;
   $('cdbar').style.display = s.st === 2 ? 'block' : 'none';
   $('cdfill').style.width = (s.st === 2 ? 100 * s.rem / s.cd : 0) + '%';
   const inc = f.inc[0];
   $('st-meta').textContent = (s.st >= 2 && s.st <= 5 && inc) ?
-    `incident #${inc.id} · ${KIND[inc.k] || ''} · severity ${inc.sev}/100 · judged ${fmt(inc.td)} µs after the deciding sample arrived · sosd notified in ${fmt(inc.ts)} µs` : '';
-  const btns = s.st === 2 ? `<button class="btn green" onclick="cmd('cancel')">Rider OK - cancel</button><button class="btn red" onclick="cmd('sos')">Send help now</button>`
-             : s.st === 3 ? `<button class="btn" onclick="cmd('resolve')">Desk: help arrived, close</button><button class="btn green" onclick="cmd('cancel')">Rider reports OK</button>` : '';
+    `incident #${inc.id} · ${KIND[inc.k] || ''} · severity ${inc.sev}/100 · bike lies ${sideTxt(inc.side)} · judged ${fmt(inc.td)} µs after the deciding sample arrived · sosd notified in ${fmt(inc.ts)} µs` : '';
+  const btns = s.st === 2 ? `<button class="btn green big" onclick="cmd('cancel')">Rider OK - cancel</button><button class="btn red big" onclick="cmd('sos')">Send help now</button>`
+             : s.st === 3 ? `<button class="btn big" onclick="cmd('resolve')">Desk: help arrived, close</button><button class="btn green big" onclick="cmd('cancel')">Rider reports OK</button>` : '';
   if ($('st-btns').dataset.k !== String(s.st)) { $('st-btns').innerHTML = btns; $('st-btns').dataset.k = s.st; }
   $('cd').value = String(s.cd);
 
-  // live metrics
-  const d = f.det;
-  $('m-a').textContent = fmt(d.a, 2); $('m-tilt').textContent = fmt(d.tilt); $('m-kmh').textContent = fmt(f.gps.fix ? f.gps.kmh : d.kmh);
-  $('m-det').textContent = d.run ? DET[d.st] : 'stopped'; $('m-peak').textContent = fmt(d.peak, 1);
+  // instruments
+  const kmh = f.gps.fix ? f.gps.kmh : d.kmh;
+  $('m-a').textContent = fmt(Math.max(f.amax || 0, d.a), 2) + ' g'; $('m-peak').textContent = fmt(d.peak, 1) + ' g';
+  $('m-tilt').textContent = fmt(d.tilt); $('m-kmh').textContent = fmt(kmh);
+  $('m-det').textContent = d.run ? `crashd: ${DET[d.st]}` : 'crashd stopped';
+  const stp = $('steps').children;
+  for (let i = 0; i < 4; i++) stp[i].className = (i === d.st ? 'on' : '') + (i === 2 ? ' a' : i === 3 ? ' r' : '');
+  const ax = $('m-axes'); ax.textContent = d.axes ? 'bike axes learned' : 'axes learning'; ax.className = 'tag ' + (d.axes ? 't-ok' : 't-dim');
+  $('lean-src').textContent = d.lsrc !== undefined ? LSRC[d.lsrc] : '-';
   series.push({a: Math.max(f.amax || 0, d.a), tilt: d.tilt, st: d.st, sos: s.st});
   if (series.length > 300) series.shift();
   drawChart();
 
-  // rider
+  // rider, map
   $('r-name').textContent = L.rider || '-'; $('r-blood').textContent = L.blood || '-';
   $('r-contacts').textContent = L.contacts || 'none set (phone app)';
   $('r-dev').textContent = L.c ? L.dev : 'not connected';
   $('r-loc').innerHTML = f.gps.fix ? `<a target="_blank" href="https://maps.google.com/?q=${f.gps.lat},${f.gps.lon}">${fmt(f.gps.lat, 5)}, ${fmt(f.gps.lon, 5)}</a> ±${fmt(f.gps.acc)} m` : 'no fix';
+  if (f.gps.fix) {
+    const p = {lat: f.gps.lat, lon: f.gps.lon};
+    if (!lastFix || dist(lastFix, p) > 0.8) {
+      if (lastFix && dist(lastFix, p) > 1.5 && dist(lastFix, p) < 200) heading = bearing(lastFix, p);
+      if (lastFix && dist(lastFix, p) > 2000) track = [];
+      track.push(p); if (track.length > 600) track.shift(); lastFix = p;
+    }
+  }
+  $('map-tag').textContent = f.gps.fix ? `heading ${fmt(heading)}°` : 'no fix';
+  drawMap(f);
+
+  // message
   $('out').textContent = s.oseq ? s.otext : 'No message yet.';
+  $('out').className = 'sms' + (s.oseq ? '' : ' empty');
   $('out-st').textContent = s.oseq ? `message #${s.oseq} → ${s.oto || '(no contacts set)'} · ${s.odel === s.oseq ? `sent by the rider's phone to ${s.osent} contact(s)` : 'waiting for the phone (modem) to confirm'}` : '';
 
-  // events
   if (f.ev.length) {
     const box = $('ev');
     for (const e of f.ev) box.insertAdjacentHTML('afterbegin', `<div class="l${e.l}" title="${esc(e.m)}"><span class="src">${esc(e.src)}</span> ${hhmmss(e.t)} ${esc(e.m)}</div>`);
@@ -373,59 +456,399 @@ function onFrame(f) {
   const h = f.sh;
   $('v-p99').textContent = fmt(d.p99); $('v-max').textContent = fmt(d.max); $('v-miss').textContent = d.miss; $('v-lost').textContent = d.lost;
   $('s-p99').textContent = fmt(h.p99); $('s-max').textContent = fmt(h.max); $('s-lost').textContent = h.lost;
-  $('stall-note').innerHTML = f.stall.n ? `<b style="color:#f5c211">Host stalls: ${f.stall.n}</b> times the whole virtual machine was frozen by QEMU/WSL/Windows (worst ${fmt(f.stall.worst, 1)} ms), seen by a priority-63 monitor that could not run either. ${d.hmiss} late ticks and ${d.hdel} delayed samples overlap those stalls and are counted separately - they are not QNX scheduling and do not occur on real hardware.` : 'No host (hypervisor) stalls since the last reset.';
-  hist('hist-rt', d, '#2ec27e'); hist('hist-sh', h, '#e5383b');
-  $('i-load').textContent = f.info.load; $('i-fps').textContent = fmt(f.info.fps);
+  $('stall-note').innerHTML = f.stall && f.stall.n ? `<b style="color:var(--amber)">Host stalls: ${f.stall.n}</b> times the whole virtual machine was frozen by QEMU/WSL/Windows (worst ${fmt(f.stall.worst, 1)} ms), seen by a priority-63 monitor that could not run either. ${d.hmiss} late ticks and ${d.hdel} delayed samples overlap those stalls and are counted separately - they are not QNX scheduling and do not occur on real hardware.` : 'No host (hypervisor) stalls since the last reset.';
+  hist('hist-rt', d, '#2bd576'); hist('hist-sh', h, '#ff3b30');
+  $('i-load').textContent = f.info.load; $('i-fps').textContent = fmt(f.info.fps); $('i-late').textContent = fmt(f.info.late);
   $('h-last').textContent = fmt(s.last); $('h-max').textContent = fmt(s.smax);
   $('t-jit').textContent = fmt(d.jit, 1); $('t-tick').textContent = fmt(d.tmax, 1);
   $('l-hz').textContent = fmt(L.hz); $('l-gap').textContent = fmt(L.gap, 1);
   $('procs').innerHTML = f.proc.map(p => `<div class="${p.al ? '' : 'dead'}"><div class="n">${p.n}</div>pid ${p.pid}<br>restarts ${p.rs}${p.rs ? `<br>back in ${fmt(p.ms, 1)} ms` : ''}</div>`).join('');
 
-  // incidents
   incRows(f.inc);
-  // lab
   $('lab-st').textContent = f.lab ? 'running on the target ...' : 'idle';
   if (wasLab && !f.lab) loadLab();
   wasLab = f.lab;
+  sceneFrame(f, kmh);
 }
-
+function sideTxt(s) { return s > 0 ? 'on its left' : s < 0 ? 'on its right' : 'side unknown'; }
 function pill(id, text, ok) { const e = $(id); e.textContent = text; e.className = 'pill ' + (ok ? 'ok' : 'bad'); }
+function dist(a, b) { const R = 6371000, k = Math.PI / 180; const x = (b.lon - a.lon) * k * Math.cos((a.lat + b.lat) / 2 * k), y = (b.lat - a.lat) * k; return Math.hypot(x, y) * R; }
+function bearing(a, b) { const k = Math.PI / 180; const x = (b.lon - a.lon) * Math.cos((a.lat + b.lat) / 2 * k), y = b.lat - a.lat; return (Math.atan2(x, y) / k + 360) % 360; }
 
-// latency summary bars: p50 / p99 / max on a log scale up to 100 ms
+/* ================================================================ canvases */
+function fit(c) { const dpr = window.devicePixelRatio || 1, w = c.clientWidth, h = c.clientHeight || +c.getAttribute('height'); if (!w) return null; if (c.width !== Math.round(w * dpr) || c.height !== Math.round(h * dpr)) { c.width = Math.round(w * dpr); c.height = Math.round(h * dpr); } const x = c.getContext('2d'); x.setTransform(dpr, 0, 0, dpr, 0, 0); return {x, W: w, H: h}; }
+
 function hist(id, d, color) {
-  const c = $(id), x = c.getContext('2d'), W = c.width, H = c.height;
+  const g = fit($(id)); if (!g) return; const {x, W, H} = g;
   x.clearRect(0, 0, W, H);
-  const lg = v => Math.log10(Math.max(v, 1)) / 5 * (W - 70);
+  const lg = v => Math.log10(Math.max(v, 1)) / 5 * (W - 120);
   const rows = [['p50', d.p50], ['p99', d.p99], ['p99.9', d.p999], ['worst', d.max]];
   x.font = '12px system-ui'; x.textBaseline = 'middle';
   rows.forEach((r, i) => {
     const y = 10 + i * 20;
-    x.fillStyle = '#8d96a3'; x.fillText(r[0], 0, y);
-    x.fillStyle = '#202734'; x.fillRect(46, y - 6, W - 116, 12);
+    x.fillStyle = '#8a94a3'; x.fillText(r[0], 0, y);
+    x.fillStyle = '#1b212b'; x.fillRect(46, y - 6, W - 120, 12);
     x.fillStyle = color; x.fillRect(46, y - 6, Math.max(2, lg(r[1])), 12);
-    x.fillStyle = '#e8eaed'; x.fillText(r[1] >= 1000 ? (r[1] / 1000).toFixed(1) + ' ms' : Math.round(r[1]) + ' µs', W - 62, y);
+    x.fillStyle = '#e9edf2'; x.fillText(r[1] >= 1000 ? (r[1] / 1000).toFixed(1) + ' ms' : Math.round(r[1]) + ' µs', W - 66, y);
   });
-  x.fillStyle = '#5b6573'; x.font = '10px system-ui';
-  ['1µs', '10µs', '100µs', '1ms', '10ms', '100ms'].forEach((t, i) => x.fillText(t, 46 + i / 5 * (W - 70) - 8, H - 4));
+  x.fillStyle = '#5d6676'; x.font = '10px system-ui';
+  ['1µs', '10µs', '100µs', '1ms', '10ms', '100ms'].forEach((t, i) => x.fillText(t, 46 + i / 5 * (W - 120) - 8, H - 5));
 }
 
 function drawChart() {
-  const c = $('chart'), x = c.getContext('2d'), W = c.width, H = c.height;
+  const g = fit($('chart')); if (!g) return; const {x, W, H} = g;
   x.clearRect(0, 0, W, H);
-  const n = series.length, dx = W / 300;
-  // background bands for states
-  series.forEach((p, i) => { if (p.sos === 2 || p.sos === 3) { x.fillStyle = 'rgba(229,56,59,.18)'; x.fillRect(i * dx, 0, dx + 1, H); } else if (p.st === 2) { x.fillStyle = 'rgba(245,194,17,.12)'; x.fillRect(i * dx, 0, dx + 1, H); } });
-  x.strokeStyle = '#232a36'; x.lineWidth = 1; x.font = '10px system-ui'; x.fillStyle = '#5b6573';
-  for (const g of [1, 4, 8]) { const y = H - g / 12 * (H - 10); x.beginPath(); x.moveTo(0, y); x.lineTo(W, y); x.stroke(); x.fillText(g + ' g', 2, y - 2); }
-  const y90 = H - 90 / 180 * (H - 10);
-  x.setLineDash([4, 4]); x.strokeStyle = '#3b3220'; x.beginPath(); x.moveTo(0, y90); x.lineTo(W, y90); x.stroke(); x.setLineDash([]);
-  x.fillStyle = '#7a6a3a'; x.fillText('90° (bike down)', W - 90, y90 - 2);
-  line(series.map(p => Math.min(p.a, 12) / 12), '#e8eaed', 1.6);
-  line(series.map(p => Math.min(p.tilt, 180) / 180), '#f5c211', 1.6);
-  x.fillStyle = '#e8eaed'; x.fillText('|a| (g)', W - 90, 12); x.fillStyle = '#f5c211'; x.fillText('tilt', W - 40, 12);
-  function line(v, col, w) { x.strokeStyle = col; x.lineWidth = w; x.beginPath(); v.forEach((t, i) => { const px = i * dx, py = H - t * (H - 10); i ? x.lineTo(px, py) : x.moveTo(px, py); }); x.stroke(); }
+  const dx = W / 300;
+  series.forEach((p, i) => { if (p.sos === 2 || p.sos === 3) { x.fillStyle = 'rgba(255,59,48,.22)'; x.fillRect(i * dx, 0, dx + 1, H); } else if (p.st === 2) { x.fillStyle = 'rgba(255,183,3,.15)'; x.fillRect(i * dx, 0, dx + 1, H); } });
+  const line = (v, col) => { x.strokeStyle = col; x.lineWidth = 1.4; x.beginPath(); v.forEach((t, i) => { const px = i * dx, py = H - 2 - t * (H - 4); i ? x.lineTo(px, py) : x.moveTo(px, py); }); x.stroke(); };
+  line(series.map(p => Math.min(p.a, 12) / 12), '#e9edf2');
+  line(series.map(p => Math.min(p.tilt, 180) / 180), '#ffb703');
+  x.font = '10px system-ui'; x.fillStyle = '#8a94a3'; x.fillText('30 s: |a| white · tilt amber', 4, 10);
 }
 
+function gaugeLean(lean, down) {
+  const g = fit($('g-lean')); if (!g) return; const {x, W, H} = g;
+  x.clearRect(0, 0, W, H);
+  const cx = W / 2, cy = H - 14, r = Math.min(W / 2 - 10, H - 24);
+  const ang = a => Math.PI * 1.5 - a * Math.PI / 180;          // 0 deg = up; + (left) = to the left
+  const arc = (a0, a1, col, w) => { x.beginPath(); x.strokeStyle = col; x.lineWidth = w; x.arc(cx, cy, r, ang(a1), ang(a0)); x.stroke(); };
+  arc(-90, 90, '#1b212b', 12);
+  arc(-45, 45, 'rgba(43,213,118,.55)', 12); arc(45, 55, 'rgba(255,183,3,.7)', 12); arc(-55, -45, 'rgba(255,183,3,.7)', 12);
+  arc(55, 90, 'rgba(255,59,48,.7)', 12); arc(-90, -55, 'rgba(255,59,48,.7)', 12);
+  x.fillStyle = '#5d6676'; x.font = '10px system-ui'; x.textAlign = 'center';
+  for (const t of [-90, -45, 0, 45, 90]) { const a = ang(t); x.fillText(Math.abs(t), cx + Math.cos(a) * (r - 20), cy + Math.sin(a) * (r - 20) + 3); }
+  const a = ang(clamp(lean, -100, 100));
+  x.strokeStyle = down ? '#ff3b30' : '#fff'; x.lineWidth = 3; x.lineCap = 'round';
+  x.beginPath(); x.moveTo(cx, cy); x.lineTo(cx + Math.cos(a) * (r + 4), cy + Math.sin(a) * (r + 4)); x.stroke();
+  x.fillStyle = '#e9edf2'; x.beginPath(); x.arc(cx, cy, 5, 0, 7); x.fill();
+  x.font = '800 18px ' + getComputedStyle(document.body).getPropertyValue('--mono'); x.fillStyle = down ? '#ff6b62' : '#e9edf2';
+  x.fillText(`${Math.abs(lean).toFixed(0)}° ${Math.abs(lean) < 2 ? '' : lean > 0 ? 'L' : 'R'}`, cx, cy - 18);
+  x.font = '10px system-ui'; x.fillStyle = '#5d6676'; x.fillText('L', 10, cy); x.fillText('R', W - 10, cy); x.textAlign = 'left';
+}
+
+function gaugeImpact(a, peak) {
+  const g = fit($('g-imp')); if (!g) return; const {x, W, H} = g;
+  x.clearRect(0, 0, W, H);
+  const L = v => clamp(Math.log2(Math.max(v, .25) / .25) / 6, 0, 1) * (W - 8) + 4;  // 0.25 g .. 16 g
+  const y = 22, h = 16;
+  const gr = x.createLinearGradient(4, 0, W - 4, 0);
+  gr.addColorStop(0, '#2bd576'); gr.addColorStop(L(2) / W, '#2bd576'); gr.addColorStop(L(4) / W, '#ffb703'); gr.addColorStop(L(8) / W, '#ff3b30'); gr.addColorStop(1, '#ff3b30');
+  x.fillStyle = '#1b212b'; x.fillRect(4, y, W - 8, h);
+  x.fillStyle = gr; x.fillRect(4, y, L(a) - 4, h);
+  x.fillStyle = '#fff'; x.fillRect(L(peak) - 1, y - 4, 3, h + 8);
+  x.strokeStyle = '#ffb703'; x.setLineDash([3, 3]); x.beginPath(); x.moveTo(L(4), y - 8); x.lineTo(L(4), y + h + 6); x.stroke(); x.setLineDash([]);
+  x.font = '10px system-ui'; x.fillStyle = '#8a94a3'; x.textAlign = 'center';
+  for (const t of [0.5, 1, 2, 4, 8, 16]) x.fillText(t + 'g', L(t), y + h + 14);
+  x.fillStyle = '#ffb703'; x.fillText('trigger', L(4), y - 10); x.textAlign = 'left';
+}
+
+/* ---------------------------------------------------------------- GNSS mini map */
+let mapTex = null;
+function drawMap(f) {
+  const g = fit($('map')); if (!g) return; const {x, W, H} = g;
+  if (!mapTex || mapTex.width !== W) {
+    mapTex = document.createElement('canvas'); mapTex.width = W; mapTex.height = H;
+    const m = mapTex.getContext('2d');
+    m.fillStyle = '#0a0d12'; m.fillRect(0, 0, W, H);
+    let seed = 7; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+    for (let i = 0; i < 70; i++) { m.fillStyle = `rgba(${40 + rnd() * 20},${50 + rnd() * 20},${66 + rnd() * 20},.35)`; m.fillRect(rnd() * W, rnd() * H, 14 + rnd() * 36, 10 + rnd() * 30); }
+    m.strokeStyle = 'rgba(56,189,248,.06)'; m.lineWidth = 1;
+    for (let i = 0; i < W; i += 24) { m.beginPath(); m.moveTo(i, 0); m.lineTo(i, H); m.stroke(); }
+    for (let i = 0; i < H; i += 24) { m.beginPath(); m.moveTo(0, i); m.lineTo(W, i); m.stroke(); }
+  }
+  x.drawImage(mapTex, 0, 0);
+  if (!track.length) { x.fillStyle = '#5d6676'; x.font = '12px system-ui'; x.fillText('waiting for a GNSS fix', 12, 20); return; }
+  const o = track[track.length - 1], k = Math.PI / 180, R = 6371000;
+  const P = p => [(p.lon - o.lon) * k * Math.cos(o.lat * k) * R, (p.lat - o.lat) * k * R];
+  const pts = track.map(P);
+  let span = 120; for (const [a, b] of pts) span = Math.max(span, Math.abs(a) * 2.2, Math.abs(b) * 2.2);
+  const sc = Math.min(W, H) / span, S = ([a, b]) => [W / 2 + a * sc, H / 2 - b * sc];
+  x.lineJoin = 'round'; x.lineCap = 'round';
+  x.strokeStyle = 'rgba(56,189,248,.25)'; x.lineWidth = 7; x.beginPath(); pts.forEach((p, i) => { const [a, b] = S(p); i ? x.lineTo(a, b) : x.moveTo(a, b); }); x.stroke();
+  x.strokeStyle = '#38bdf8'; x.lineWidth = 2.5; x.stroke();
+  const inc = f.inc[0];
+  if (inc && (inc.lat || inc.lon) && f.sos.st >= 2 && f.sos.st <= 4) {
+    const [a, b] = S(P({lat: inc.lat, lon: inc.lon})), t = Date.now() / 300;
+    x.strokeStyle = 'rgba(255,59,48,.6)'; x.lineWidth = 2; x.beginPath(); x.arc(a, b, 8 + (t % 3) * 5, 0, 7); x.stroke();
+    x.fillStyle = '#ff3b30'; x.beginPath(); x.arc(a, b, 5, 0, 7); x.fill();
+  }
+  const [cx, cy] = S([0, 0]);
+  x.save(); x.translate(cx, cy); x.rotate(heading * k);
+  x.fillStyle = '#fff'; x.shadowColor = '#38bdf8'; x.shadowBlur = 12;
+  x.beginPath(); x.moveTo(0, -9); x.lineTo(6, 7); x.lineTo(0, 3); x.lineTo(-6, 7); x.closePath(); x.fill(); x.restore();
+  const bar = 50 * sc; x.fillStyle = '#8a94a3'; x.fillRect(10, H - 12, bar, 2); x.font = '10px system-ui'; x.fillText('50 m', 12 + bar, H - 9);
+  x.fillText('N ↑', W - 26, 14);
+}
+
+/* ================================================================ the ride scene */
+const sc = {lean: 0, pitch: 0, v: 0, vT: 0, dist: 0, k: 0, sky: 0, bounce: 0, bv: 0, last: performance.now(), brake: 0,
+            rider: null, sparks: [], lat: 0, shake: 0, prevV: 0, prevT: 0};
+let tgt = {lean: 0, pitch: 0, kmh: 0, down: false, det: 0, sos: 6, link: false, tilt: 0, side: 1, peak: 1};
+let asphalt = null, pave = null, skyline = null;
+
+function makeTextures() {
+  asphalt = document.createElement('canvas'); asphalt.width = 256; asphalt.height = 512;
+  const a = asphalt.getContext('2d');
+  a.fillStyle = '#2a2c30'; a.fillRect(0, 0, 256, 512);
+  const img = a.getImageData(0, 0, 256, 512), d = img.data;
+  for (let i = 0; i < d.length; i += 4) { const n = (Math.random() - .5) * 46 + (Math.random() < .03 ? 40 : 0); d[i] += n; d[i + 1] += n; d[i + 2] += n + 2; }
+  a.putImageData(img, 0, 0);
+  a.strokeStyle = 'rgba(10,10,12,.55)'; a.lineWidth = 1.2;
+  for (let i = 0; i < 9; i++) { a.beginPath(); let px = Math.random() * 256, py = Math.random() * 512; a.moveTo(px, py); for (let j = 0; j < 6; j++) { px += (Math.random() - .5) * 30; py += Math.random() * 18; a.lineTo(px, py); } a.stroke(); }
+  for (let i = 0; i < 5; i++) { a.fillStyle = 'rgba(0,0,0,.18)'; a.beginPath(); a.ellipse(Math.random() * 256, Math.random() * 512, 20 + Math.random() * 30, 8 + Math.random() * 14, 0, 0, 7); a.fill(); }
+  pave = document.createElement('canvas'); pave.width = 128; pave.height = 256;
+  const p = pave.getContext('2d');
+  p.fillStyle = '#3b3d42'; p.fillRect(0, 0, 128, 256);
+  const pi = p.getImageData(0, 0, 128, 256), pd = pi.data;
+  for (let i = 0; i < pd.length; i += 4) { const n = (Math.random() - .5) * 26; pd[i] += n; pd[i + 1] += n; pd[i + 2] += n; }
+  p.putImageData(pi, 0, 0);
+  p.fillStyle = 'rgba(0,0,0,.45)'; for (let y = 0; y < 256; y += 32) p.fillRect(0, y, 128, 2);
+  skyline = document.createElement('canvas'); skyline.width = 2400; skyline.height = 220;
+  const s = skyline.getContext('2d');
+  let x = 0;
+  while (x < 2400) {
+    const w = 30 + Math.random() * 80, h = 40 + Math.random() * 170, far = Math.random() < .5;
+    s.fillStyle = far ? '#121827' : '#0b0f19'; s.fillRect(x, 220 - h, w, h);
+    for (let wy = 220 - h + 8; wy < 214; wy += 9) for (let wx = x + 5; wx < x + w - 5; wx += 8) if (Math.random() < .22) { s.fillStyle = Math.random() < .8 ? 'rgba(255,196,110,.55)' : 'rgba(150,200,255,.45)'; s.fillRect(wx, wy, 3, 4); }
+    if (Math.random() < .12) { s.fillStyle = '#ff3b30'; s.fillRect(x + w / 2, 220 - h - 6, 2, 6); }
+    x += w + Math.random() * 6;
+  }
+}
+
+function sceneFrame(f, kmh) {
+  const d = f.det;
+  const down = d.st === 3 || (d.tilt > 50 && d.st === 2);
+  const inc = f.inc[0];
+  let lean = d.lean !== undefined ? d.lean : 0;
+  if (lean === 0 && d.tilt > 30) lean = d.tilt * (inc && inc.side < 0 ? -1 : 1);
+  if (down && inc && inc.side && Math.sign(lean) !== Math.sign(inc.side) && d.lsrc === 2) lean = Math.abs(lean) * inc.side;
+  const peak = Math.max(f.amax || 0, d.a || 1);
+  if (peak > 1.6) { sc.bv -= (peak - 1) * 55; if (peak > 3.5) sc.shake = Math.min(14, peak * 1.2); }
+  tgt = {lean, pitch: d.pitch || 0, kmh: kmh || 0, down, det: d.st, sos: f.sos.st, link: f.link.c, tilt: d.tilt, side: (inc && inc.side) || Math.sign(lean) || 1, peak};
+}
+
+function road(x, W, H, t) {
+  const y0 = H * 0.42, f = W * 0.95, camH = 1.55, bikeY = H * 0.885, zb = f * camH / (bikeY - y0);
+  // sky
+  const sky = x.createLinearGradient(0, 0, 0, y0);
+  sky.addColorStop(0, '#070a14'); sky.addColorStop(.55, '#151d36'); sky.addColorStop(.85, '#4a2f45'); sky.addColorStop(1, '#c2603a');
+  x.fillStyle = sky; x.fillRect(0, 0, W, y0 + 1);
+  for (let i = 0; i < 40; i++) { const sx = (i * 197.3 + 13) % W, sy = (i * 71.7) % (y0 * .5); x.fillStyle = `rgba(255,255,255,${.2 + (i % 5) * .1})`; x.fillRect(sx, sy, 1.2, 1.2); }
+  x.fillStyle = 'rgba(255,220,180,.85)'; x.beginPath(); x.arc(W * .82, y0 * .28, 10, 0, 7); x.fill();
+  const sw = skyline.width * (y0 / 220 * .55) / skyline.height * skyline.height, shH = y0 * .55;
+  let off = (-sc.sky % W + W) % W;
+  const segW = W * 1.6;
+  for (let k = -1; k < 2; k++) x.drawImage(skyline, 0, 0, skyline.width, 220, ((sc.sky * 0.6) % segW + segW) % segW - segW + k * segW, y0 - shH, segW, shH);
+  // ground (pavements) and road, one scanline at a time
+  const curve = sc.k, half = 3.5, center = 1.75;    // keep-left traffic: bike in the left lane
+  for (let y = Math.floor(y0) + 1; y < H; y += 2) {
+    const z = f * camH / (y - y0);
+    if (z > 260) { x.fillStyle = '#1a1b20'; x.fillRect(0, y, W, 2); continue; }
+    const lat = center - 0.5 * curve * z * z + sc.lat, sx = W / 2 + f * lat / z, hw = f * half / z;
+    const pv = ((sc.dist + z) * 6) % 256;
+    x.drawImage(pave, 0, pv < 0 ? pv + 256 : pv, 128, 1, 0, y, W, 2);
+    const av = ((sc.dist + z) * 14) % 512;
+    x.drawImage(asphalt, 0, av < 0 ? av + 512 : av, 256, 1, sx - hw, y, hw * 2, 2);
+    const kerb = f * 0.25 / z, ks = Math.floor((sc.dist + z) / 1.0) % 2;
+    x.fillStyle = ks ? '#d8d8d8' : '#1b1b1b'; x.fillRect(sx - hw - kerb, y, kerb, 2); x.fillRect(sx + hw, y, kerb, 2);
+    const lw = Math.max(1, f * 0.12 / z);
+    x.fillStyle = 'rgba(235,235,225,.85)'; x.fillRect(sx - hw + f * 0.15 / z, y, lw, 2); x.fillRect(sx + hw - f * 0.15 / z - lw, y, lw, 2);
+    if (((sc.dist + z) % 7.5) < 3) { x.fillStyle = 'rgba(245,245,235,.9)'; x.fillRect(sx - lw / 2, y, lw, 2); }
+    const fog = clamp((z - 40) / 200, 0, .85); if (fog > 0) { x.fillStyle = `rgba(32,26,36,${fog})`; x.fillRect(0, y, W, 2); }
+  }
+  // street lamps every 30 m on both sides, with light pools on the asphalt
+  x.globalCompositeOperation = 'lighter';
+  const first = Math.ceil((sc.dist + 3) / 30) * 30;
+  const lamps = [];
+  for (let wz = first; wz < sc.dist + 160; wz += 30) {
+    const z = wz - sc.dist; if (z < 2.5) continue;
+    for (const side of [-1, 1]) {
+      const lat = center + side * (half + 1.1) - 0.5 * curve * z * z + sc.lat;
+      const sx = W / 2 + f * lat / z, sy = y0 + f * camH / z, s = f / z;
+      lamps.push({z, sx, sy, s, side});
+      const poolLat = center + side * (half - 0.8) - 0.5 * curve * z * z + sc.lat, px = W / 2 + f * poolLat / z;
+      const g = x.createRadialGradient(px, sy, 0, px, sy, s * 4.5);
+      g.addColorStop(0, 'rgba(255,170,80,.20)'); g.addColorStop(1, 'rgba(255,170,80,0)');
+      x.fillStyle = g; x.beginPath(); x.ellipse(px, sy, s * 4.5, s * 1.1, 0, 0, 7); x.fill();
+    }
+  }
+  x.globalCompositeOperation = 'source-over';
+  lamps.sort((a, b) => b.z - a.z);
+  for (const l of lamps) {
+    const top = l.sy - l.s * 7.5, fog = clamp((l.z - 40) / 200, 0, .85);
+    x.strokeStyle = `rgba(40,44,52,${1 - fog})`; x.lineWidth = Math.max(1, l.s * 0.14);
+    x.beginPath(); x.moveTo(l.sx, l.sy); x.lineTo(l.sx, top); x.lineTo(l.sx - l.side * l.s * 1.2, top); x.stroke();
+    x.globalCompositeOperation = 'lighter';
+    const hx = l.sx - l.side * l.s * 1.2, g = x.createRadialGradient(hx, top, 0, hx, top, l.s * 2.2);
+    g.addColorStop(0, `rgba(255,210,140,${.9 * (1 - fog)})`); g.addColorStop(1, 'rgba(255,190,110,0)');
+    x.fillStyle = g; x.beginPath(); x.arc(hx, top, l.s * 2.2, 0, 7); x.fill();
+    x.globalCompositeOperation = 'source-over';
+  }
+  return {y0, f, camH, bikeY, zb};
+}
+
+function rr(x, px, py, w, h, r) { x.beginPath(); x.roundRect ? x.roundRect(px, py, w, h, r) : x.rect(px, py, w, h); }
+
+// rear view of the motorcycle and rider. (0,0) = rear tyre contact patch, units = metres * s
+function drawBike(x, s, t, opt) {
+  const blink = Math.floor(t / 400) % 2 === 0;
+  // tyre
+  const tg = x.createLinearGradient(-0.09 * s, 0, 0.09 * s, 0); tg.addColorStop(0, '#050505'); tg.addColorStop(.5, '#2a2a2a'); tg.addColorStop(1, '#050505');
+  x.fillStyle = tg; rr(x, -0.085 * s, -0.62 * s, 0.17 * s, 0.62 * s, 0.07 * s); x.fill();
+  x.fillStyle = 'rgba(255,255,255,.05)'; for (let i = 1; i < 9; i++) x.fillRect(-0.07 * s, -i * 0.068 * s, 0.14 * s, 0.012 * s);
+  // swingarm + exhaust (right side)
+  x.fillStyle = '#20242b'; x.fillRect(-0.16 * s, -0.42 * s, 0.32 * s, 0.05 * s);
+  const ex = x.createLinearGradient(0, -0.42 * s, 0, -0.3 * s); ex.addColorStop(0, '#9aa3ad'); ex.addColorStop(.5, '#e6ebf0'); ex.addColorStop(1, '#5e6670');
+  x.fillStyle = ex; rr(x, 0.15 * s, -0.43 * s, 0.13 * s, 0.13 * s, 0.06 * s); x.fill();
+  x.fillStyle = '#111'; x.beginPath(); x.arc(0.215 * s, -0.365 * s, 0.035 * s, 0, 7); x.fill();
+  // mudguard + number plate
+  x.fillStyle = '#16191e'; rr(x, -0.11 * s, -0.78 * s, 0.22 * s, 0.2 * s, 0.03 * s); x.fill();
+  x.fillStyle = '#f2f2ee'; rr(x, -0.13 * s, -0.76 * s, 0.26 * s, 0.11 * s, 0.012 * s); x.fill();
+  x.fillStyle = '#111'; x.font = `800 ${0.055 * s}px ${getComputedStyle(document.body).getPropertyValue('--mono')}`; x.textAlign = 'center'; x.fillText('KA 01 RS', 0, -0.685 * s); x.textAlign = 'left';
+  // rear body, tail light, indicators
+  const bg = x.createLinearGradient(0, -1.0 * s, 0, -0.78 * s); bg.addColorStop(0, '#3a0d0b'); bg.addColorStop(1, '#1a1c22');
+  x.fillStyle = bg; x.beginPath(); x.moveTo(-0.2 * s, -0.8 * s); x.lineTo(0.2 * s, -0.8 * s); x.lineTo(0.14 * s, -1.0 * s); x.lineTo(-0.14 * s, -1.0 * s); x.closePath(); x.fill();
+  x.save(); x.shadowColor = '#ff2a1f'; x.shadowBlur = (opt.brake ? 40 : 16); x.fillStyle = opt.brake ? '#ff5a4a' : '#c8140c';
+  rr(x, -0.12 * s, -0.9 * s, 0.24 * s, 0.05 * s, 0.02 * s); x.fill(); x.restore();
+  const ind = (dx, on) => { x.save(); if (on) { x.shadowColor = '#ffb703'; x.shadowBlur = 26; } x.fillStyle = on ? '#ffc94a' : '#5a3d05'; x.beginPath(); x.ellipse(dx * s, -0.86 * s, 0.035 * s, 0.022 * s, 0, 0, 7); x.fill(); x.restore(); };
+  ind(-0.3, opt.hazard && blink); ind(0.3, opt.hazard && blink);
+  x.strokeStyle = '#111'; x.lineWidth = 0.012 * s; x.beginPath(); x.moveTo(-0.15 * s, -0.86 * s); x.lineTo(-0.27 * s, -0.86 * s); x.moveTo(0.15 * s, -0.86 * s); x.lineTo(0.27 * s, -0.86 * s); x.stroke();
+  // seat & tank
+  x.fillStyle = '#0d0e11'; rr(x, -0.17 * s, -1.06 * s, 0.34 * s, 0.08 * s, 0.04 * s); x.fill();
+  // handlebar + mirrors
+  x.strokeStyle = '#101216'; x.lineWidth = 0.035 * s; x.lineCap = 'round';
+  x.beginPath(); x.moveTo(-0.38 * s, -1.2 * s); x.lineTo(0.38 * s, -1.2 * s); x.stroke();
+  x.lineWidth = 0.015 * s; x.beginPath(); x.moveTo(-0.3 * s, -1.2 * s); x.lineTo(-0.36 * s, -1.42 * s); x.moveTo(0.3 * s, -1.2 * s); x.lineTo(0.36 * s, -1.42 * s); x.stroke();
+  x.fillStyle = '#16181d'; x.beginPath(); x.ellipse(-0.37 * s, -1.45 * s, 0.07 * s, 0.045 * s, 0, 0, 7); x.ellipse(0.37 * s, -1.45 * s, 0.07 * s, 0.045 * s, 0, 0, 7); x.fill();
+  if (opt.rider) drawRider(x, s, t, opt);
+}
+
+function drawRider(x, s, t, opt) {
+  // legs
+  x.fillStyle = '#15171c';
+  rr(x, -0.27 * s, -1.08 * s, 0.11 * s, 0.38 * s, 0.05 * s); x.fill(); rr(x, 0.16 * s, -1.08 * s, 0.11 * s, 0.38 * s, 0.05 * s); x.fill();
+  x.fillStyle = '#0a0a0a'; rr(x, -0.29 * s, -0.74 * s, 0.13 * s, 0.1 * s, 0.03 * s); x.fill(); rr(x, 0.16 * s, -0.74 * s, 0.13 * s, 0.1 * s, 0.03 * s); x.fill();
+  // torso: hi-vis jacket with reflective bands
+  const jg = x.createLinearGradient(-0.25 * s, 0, 0.25 * s, 0); jg.addColorStop(0, '#c98a00'); jg.addColorStop(.5, '#ffc21a'); jg.addColorStop(1, '#c98a00');
+  x.fillStyle = jg; x.beginPath(); x.moveTo(-0.22 * s, -1.08 * s); x.lineTo(0.22 * s, -1.08 * s); x.lineTo(0.26 * s, -1.52 * s); x.lineTo(-0.26 * s, -1.52 * s); x.closePath(); x.fill();
+  x.fillStyle = 'rgba(225,232,240,.9)'; x.fillRect(-0.24 * s, -1.33 * s, 0.48 * s, 0.035 * s); x.fillRect(-0.23 * s, -1.2 * s, 0.46 * s, 0.035 * s);
+  x.fillStyle = '#20232a'; rr(x, -0.11 * s, -1.5 * s, 0.22 * s, 0.34 * s, 0.03 * s); x.fill();   // back protector
+  // arms to the bars
+  x.strokeStyle = '#c98a00'; x.lineWidth = 0.09 * s; x.lineCap = 'round';
+  x.beginPath(); x.moveTo(-0.24 * s, -1.47 * s); x.lineTo(-0.34 * s, -1.24 * s); x.moveTo(0.24 * s, -1.47 * s); x.lineTo(0.34 * s, -1.24 * s); x.stroke();
+  x.fillStyle = '#0b0b0d'; x.beginPath(); x.arc(-0.35 * s, -1.21 * s, 0.045 * s, 0, 7); x.arc(0.35 * s, -1.21 * s, 0.045 * s, 0, 7); x.fill();
+  // helmet: white shell, red stripe, reflective sticker
+  const hg = x.createRadialGradient(-0.04 * s, -1.73 * s, 0.02 * s, 0, -1.66 * s, 0.17 * s); hg.addColorStop(0, '#ffffff'); hg.addColorStop(1, '#a9b0ba');
+  x.fillStyle = hg; x.beginPath(); x.ellipse(0, -1.66 * s, 0.15 * s, 0.17 * s, 0, 0, 7); x.fill();
+  x.fillStyle = '#ff3b30'; x.fillRect(-0.025 * s, -1.83 * s, 0.05 * s, 0.32 * s);
+  x.fillStyle = 'rgba(220,240,255,.85)'; x.fillRect(-0.08 * s, -1.56 * s, 0.16 * s, 0.02 * s);
+}
+
+function drawRiderDown(x, s, rot) {
+  x.save(); x.rotate(rot);
+  x.fillStyle = 'rgba(0,0,0,.35)'; x.beginPath(); x.ellipse(0, 0.03 * s, 0.9 * s, 0.12 * s, 0, 0, 7); x.fill();
+  x.fillStyle = '#15171c'; rr(x, 0.2 * s, -0.12 * s, 0.6 * s, 0.13 * s, 0.06 * s); x.fill(); rr(x, 0.25 * s, 0.0, 0.55 * s, 0.12 * s, 0.06 * s); x.fill();
+  const jg = x.createLinearGradient(0, -0.2 * s, 0, 0.1 * s); jg.addColorStop(0, '#ffc21a'); jg.addColorStop(1, '#b37a00');
+  x.fillStyle = jg; rr(x, -0.35 * s, -0.17 * s, 0.6 * s, 0.3 * s, 0.1 * s); x.fill();
+  x.fillStyle = 'rgba(225,232,240,.9)'; x.fillRect(-0.1 * s, -0.17 * s, 0.035 * s, 0.3 * s);
+  x.fillStyle = '#e8ecf0'; x.beginPath(); x.ellipse(-0.47 * s, -0.03 * s, 0.15 * s, 0.13 * s, 0, 0, 7); x.fill();
+  x.fillStyle = '#ff3b30'; x.fillRect(-0.62 * s, -0.045 * s, 0.3 * s, 0.03 * s);
+  x.restore();
+}
+
+function animate(now) {
+  requestAnimationFrame(animate);
+  const live = $('t-live').classList.contains('on');
+  if (!live) { sc.last = now; return; }
+  const g = fit($('scene')); if (!g) return;
+  if (!asphalt) makeTextures();
+  const {x, W, H} = g, dt = Math.min(0.1, (now - sc.last) / 1000); sc.last = now;
+  const T = tgt;
+  // smooth the 10 Hz telemetry into 60 fps motion
+  sc.v += (T.kmh / 3.6 - sc.v) * Math.min(1, dt * 2.5);
+  if (sc.v < 0.05 && T.kmh < 0.5) sc.v = 0;
+  sc.lean += (T.lean - sc.lean) * Math.min(1, dt * (T.down ? 5 : 7));
+  const acc = (sc.v - sc.prevV) / Math.max(dt, 1e-3); sc.prevV = sc.v;
+  sc.brake += ((acc < -1.2 ? 1 : 0) - sc.brake) * Math.min(1, dt * 6);
+  // road curvature from the lean the unit measures: 1/R = g tan(lean) / v^2
+  const kT = (!T.down && sc.v > 3) ? clamp(9.81 * Math.tan(sc.lean * Math.PI / 180) / (sc.v * sc.v), -0.04, 0.04) : 0;
+  sc.k += (kT - sc.k) * Math.min(1, dt * 8);
+  sc.dist += sc.v * dt;
+  sc.sky += sc.k * sc.v * dt * W * 0.9;
+  // suspension: damped spring kicked by impacts
+  sc.bv += (-sc.bounce * 160 - sc.bv * 14) * dt; sc.bounce += sc.bv * dt;
+  sc.shake *= Math.pow(0.02, dt);
+  x.save();
+  if (sc.shake > 0.3) x.translate((Math.random() - .5) * sc.shake, (Math.random() - .5) * sc.shake);
+  const R = road(x, W, H, now);
+  const s = R.f / R.zb;                         // pixels per metre at the bike
+  // the rider separates when the bike goes down, and slides on
+  if (T.down && !sc.rider) sc.rider = {dz: 0, dl: 0, vz: Math.max(1.5, sc.v * 0.7), vl: 1.6, rot: 0};
+  if (!T.down && T.det === 1 && sc.rider) sc.rider = null;
+  const side = T.side || 1;
+  // shadow
+  x.fillStyle = 'rgba(0,0,0,.5)'; x.beginPath(); x.ellipse(W / 2 - Math.sin(sc.lean * Math.PI / 180) * 0.3 * s, R.bikeY + 2, 0.55 * s, 0.07 * s, 0, 0, 7); x.fill();
+  if (sc.rider) {
+    const r = sc.rider;
+    r.vz = Math.max(0, r.vz - 6.5 * dt); r.vl = Math.max(0, r.vl - 3 * dt);
+    r.dz += (r.vz - sc.v) * dt; r.dl += r.vl * dt; r.rot += (Math.PI / 2 * (side > 0 ? -1 : 1) * 0.15 - r.rot) * dt * 2;
+    const z = R.zb + Math.max(-1.5, r.dz), px = W / 2 + R.f * (-side * (0.6 + r.dl)) / z, py = R.y0 + R.f * R.camH / z;
+    x.save(); x.translate(px, py); drawRiderDown(x, R.f / z, r.rot); x.restore();
+  }
+  // the bike, rolled about its contact patch (+ lean = left = counter-clockwise)
+  x.save();
+  x.translate(W / 2, R.bikeY + Math.min(8, Math.max(-12, sc.bounce)));
+  x.rotate(-sc.lean * Math.PI / 180);
+  drawBike(x, s, now, {brake: sc.brake > 0.5 || T.sos === 2 || T.sos === 3, hazard: T.sos === 2 || T.sos === 3, rider: !sc.rider});
+  x.restore();
+  // sparks while the bike slides on its side
+  if (T.down && sc.v > 1.5) for (let i = 0; i < 6; i++) sc.sparks.push({x: W / 2 - side * 0.5 * s * (0.6 + Math.random() * 0.3), y: R.bikeY - Math.random() * 6, vx: (Math.random() - .5) * 220 - side * 60, vy: -Math.random() * 260, l: 0.4 + Math.random() * 0.4});
+  x.globalCompositeOperation = 'lighter';
+  sc.sparks = sc.sparks.filter(p => (p.l -= dt) > 0);
+  for (const p of sc.sparks) { p.vy += 900 * dt; p.x += p.vx * dt; p.y += p.vy * dt; x.fillStyle = `rgba(255,${150 + Math.random() * 90},60,${p.l * 2})`; x.fillRect(p.x, p.y, 2.5, 2.5); }
+  x.globalCompositeOperation = 'source-over';
+  // state overlays
+  if (T.sos === 2 || T.sos === 3) {
+    const v = x.createRadialGradient(W / 2, H / 2, H * 0.3, W / 2, H / 2, W * 0.75);
+    v.addColorStop(0, 'rgba(255,0,0,0)'); v.addColorStop(1, `rgba(200,10,0,${0.35 + 0.15 * Math.sin(now / 160)})`);
+    x.fillStyle = v; x.fillRect(0, 0, W, H);
+    if (T.sos === 3) {
+      const ph = Math.floor(now / 140) % 4;
+      x.globalCompositeOperation = 'lighter';
+      const strobe = (cx, col) => { const gg = x.createRadialGradient(cx, 0, 0, cx, 0, W * 0.45); gg.addColorStop(0, col); gg.addColorStop(1, 'rgba(0,0,0,0)'); x.fillStyle = gg; x.fillRect(0, 0, W, H); };
+      if (ph === 0 || ph === 2) strobe(0, 'rgba(255,40,30,.55)'); else strobe(W, 'rgba(60,110,255,.6)');
+      x.globalCompositeOperation = 'source-over';
+    }
+  } else if (T.sos === 1) {
+    x.strokeStyle = `rgba(255,183,3,${0.5 + 0.4 * Math.sin(now / 120)})`; x.lineWidth = 6; x.strokeRect(3, 3, W - 6, H - 6);
+  } else if (T.sos === 5) {
+    x.strokeStyle = 'rgba(255,138,31,.8)'; x.lineWidth = 5; x.strokeRect(3, 3, W - 6, H - 6);
+  }
+  x.restore();
+  hudUpdate();
+  gaugeLean(sc.lean, T.down);
+  gaugeImpact(Math.max(1, T.peak), F ? F.det.peak : 1);
+}
+
+function hudUpdate() {
+  if (!F) return;
+  const s = F.sos, st = $('hud-state');
+  st.className = 'chip s' + s.st; st.lastChild.textContent = ST[s.st];
+  $('hud-kmh').textContent = Math.round(sc.v * 3.6);
+  $('hud-gps').textContent = F.gps.fix ? `GNSS ±${fmt(F.gps.acc)} m` : 'NO GNSS FIX';
+  $('hud-src').textContent = F.link.c ? (F.link.src === 2 ? `scenario: ${F.sim || F.link.dev}` : `phone: ${F.link.dev}`) : 'no sensor source';
+  const l = sc.lean;
+  $('hud-lean').textContent = `lean ${Math.abs(l).toFixed(0)}° ${Math.abs(l) < 2 ? '' : l > 0 ? 'left' : 'right'} · tilt ${fmt(F.det.tilt)}° · ${fmt(Math.max(F.amax || 0, F.det.a), 2)} g`;
+  const cd = $('hud-cd');
+  cd.style.display = s.st === 2 || s.st === 3 ? 'flex' : 'none';
+  if (s.st === 2) { $('hud-sec').textContent = Math.ceil(s.rem); $('hud-ring').style.setProperty('--p', 100 * s.rem / s.cd); cd.querySelector('.t').textContent = 'CRASH DETECTED'; cd.querySelector('.s').textContent = "Calling for help unless the rider taps I'M OK"; }
+  if (s.st === 3) { $('hud-sec').textContent = 'SOS'; $('hud-ring').style.setProperty('--p', 100); cd.querySelector('.t').textContent = 'HELP DISPATCHED'; cd.querySelector('.s').textContent = 'Location, crash type and medical notes sent'; }
+  $('hz1').style.display = $('hz2').style.display = (s.st === 2 || s.st === 3) ? 'block' : 'none';
+  $('hud-wait').style.display = F.link.c || s.st === 2 || s.st === 3 ? 'none' : 'grid';
+}
+requestAnimationFrame(animate);
+
+/* ================================================================ incidents */
 let incKey = '';
 function incRows(list) {
   const key = list.map(i => i.id + ':' + i.out + ':' + i.hash).join(',');
@@ -435,7 +858,7 @@ function incRows(list) {
   $('inc-rows').innerHTML = list.map(i => {
     const tag = i.v === 1 ? '<span class="tag t-crash">CRASH</span>' : i.v === 2 ? '<span class="tag t-tip">TIP-OVER</span>' : '<span class="tag t-dim">-</span>';
     const oc = ['t-dim', 't-ok', 't-crash', 't-blue', 't-tip'][i.out] || 't-dim';
-    return `<tr class="click ${selInc === i.file ? 'sel' : ''}" onclick="showBox('${esc(i.file)}',${i.id})"><td>${i.id}</td><td>${hhmmss(i.tw)}</td><td>${tag}</td><td>${esc(i.why)}</td><td>${fmt(i.kmh)} km/h</td><td>${fmt(i.g, 1)} g</td><td>${i.sev}</td><td><span class="tag ${oc}">${OUT[i.out] || ''}</span></td><td class="mono">${fmt(i.td)} µs</td><td class="mono">${i.file ? `<a href="${API_INC}${esc(i.file)}.csv" target="_blank">${esc(i.hash)}…</a>` : 'writing …'}</td></tr>`;
+    return `<tr class="click ${selInc === i.file ? 'sel' : ''}" onclick="showBox('${esc(i.file)}',${i.id})"><td>${i.id}</td><td>${hhmmss(i.tw)}</td><td>${tag}</td><td>${esc(i.why)}</td><td>${sideTxt(i.side)}</td><td>${fmt(i.kmh)} km/h</td><td>${fmt(i.g, 1)} g</td><td>${i.sev}</td><td><span class="tag ${oc}">${OUT[i.out] || ''}</span></td><td class="mono">${fmt(i.td)} µs</td><td class="mono">${i.file ? `<a href="${API_INC}${esc(i.file)}.csv" target="_blank">${esc(i.hash)}…</a>` : 'writing …'}</td></tr>`;
   }).join('');
 }
 
@@ -453,43 +876,45 @@ async function showBox(file, id) {
     rows.push([+p[0], Math.hypot(+p[1], +p[2], +p[3]) / 9.80665, Math.hypot(+p[4], +p[5], +p[6])]);
   }
   $('bb-title').innerHTML = `<b>${esc(file)}</b> · ${rows.length} samples · ${esc(meta[2] || '')} · <a href="${API_INC}${esc(file)}.sha256" target="_blank">sha256</a>`;
-  const c = $('bb'), x = c.getContext('2d'), W = c.width, H = c.height;
+  const g = fit($('bb')); if (!g) return; const {x, W, H} = g;
   x.clearRect(0, 0, W, H);
   if (!rows.length) return;
   const t0 = trig - 10, t1 = trig + 10, X = t => (t - t0) / (t1 - t0) * W;
-  x.strokeStyle = '#232a36'; x.font = '11px system-ui'; x.fillStyle = '#5b6573';
+  x.strokeStyle = '#1e2530'; x.font = '11px system-ui'; x.fillStyle = '#5d6676';
   for (let s = -10; s <= 10; s += 2) { const px = X(trig + s); x.beginPath(); x.moveTo(px, 0); x.lineTo(px, H); x.stroke(); x.fillText((s > 0 ? '+' : '') + s + ' s', px + 2, H - 4); }
-  x.strokeStyle = '#e5383b'; x.lineWidth = 2; x.beginPath(); x.moveTo(X(trig), 0); x.lineTo(X(trig), H); x.stroke();
+  x.strokeStyle = '#ff3b30'; x.lineWidth = 2; x.beginPath(); x.moveTo(X(trig), 0); x.lineTo(X(trig), H); x.stroke();
   const gmax = Math.max(4, ...rows.map(r => r[1]));
-  plot(rows.map(r => [r[0], r[1] / gmax]), '#e8eaed');
-  plot(rows.map(r => [r[0], Math.min(r[2], 20) / 20]), 'rgba(98,160,234,.8)');
-  if (gps.length) plot(gps.map(g => [g[0], Math.min(g[1], 120) / 120]), '#2ec27e', 2.5);
-  x.fillStyle = '#e8eaed'; x.fillText(`|a| (max ${gmax.toFixed(1)} g)`, 8, 14); x.fillStyle = '#62a0ea'; x.fillText('rotation rate', 140, 14); x.fillStyle = '#2ec27e'; x.fillText('GNSS speed', 240, 14);
+  plot(rows.map(r => [r[0], r[1] / gmax]), '#e9edf2');
+  plot(rows.map(r => [r[0], Math.min(r[2], 20) / 20]), 'rgba(56,189,248,.8)');
+  if (gps.length) plot(gps.map(g => [g[0], Math.min(g[1], 120) / 120]), '#2bd576', 2.5);
+  x.fillStyle = '#e9edf2'; x.fillText(`|a| (max ${gmax.toFixed(1)} g)`, 8, 14); x.fillStyle = '#38bdf8'; x.fillText('rotation rate', 140, 14); x.fillStyle = '#2bd576'; x.fillText('GNSS speed', 240, 14);
   function plot(v, col, w = 1.2) { x.strokeStyle = col; x.lineWidth = w; x.beginPath(); v.forEach((p, i) => { const px = X(p[0]), py = H - 18 - p[1] * (H - 34); i ? x.lineTo(px, py) : x.moveTo(px, py); }); x.stroke(); }
 }
 
+/* ================================================================ lab */
 async function loadLab() {
   let j;
   try { const r = await fetch((DEMO ? 'demo/lab.json?' : '/lab.json?') + Date.now()); if (!r.ok) throw 0; j = await r.json(); } catch (e) { $('lab-rows').innerHTML = '<tr><td colspan="7" style="color:var(--dim)">No results yet - run the lab.</td></tr>'; return; }
   const ex = ['must stay silent', 'must ALERT', 'notify only', '(information)'];
   const pct = (a, b) => b ? (100 * a / b).toFixed(1) + '%' : '-';
-  $('lab-sum').innerHTML = [
+  const sums = [
     ['crashes detected', pct(j.crash_hit, j.crash_runs), `${j.crash_hit} / ${j.crash_runs}`],
     ['false alarms (non-crash rides)', pct(j.false_alarm, j.silent_runs), `${j.false_alarm} / ${j.silent_runs}`],
     ['parked tip-overs classified', pct(j.notify_ok, j.notify_runs), `${j.notify_ok} / ${j.notify_runs}`],
-    ['detector compute / sample', `${j.p999_us.toFixed(1)} µs`, `p99.9 · worst ${j.worst_us.toFixed(0)} µs · ${(j.samples / 1e6).toFixed(1)} M samples`],
-  ].map(m => `<div class="metric" style="margin-right:26px"><span class="lbl">${m[0]}</span><span class="big-num">${m[1]}</span><span class="note" style="margin:0">${m[2]}</span></div>`).join('') +
+    ['detector compute / sample', `${j.p999_us.toFixed(1)} µs`, `p99.9 · ${(j.samples / 1e6).toFixed(1)} M samples`]];
+  if (j.lean_rms !== undefined) {
+    sums.push(['lean estimate vs truth', `${j.lean_rms.toFixed(1)}°`, 'RMS while riding']);
+    sums.push(['fall side', `${j.side_ok}/${j.side_n - j.side_unk}`, `correct when known · ${j.side_unk} unknown`]);
+  }
+  $('lab-sum').innerHTML = sums.map(m => `<div class="metric" style="margin-right:26px"><span class="lbl">${m[0]}</span><span class="big-num">${m[1]}</span><span class="note" style="margin:0">${m[2]}</span></div>`).join('') +
   `<div class="note" style="align-self:center">${j.runs_per_scenario} runs per scenario · ${new Date(j.time * 1000).toLocaleString()} · ${j.wall_s.toFixed(1)} s on the QNX target</div>`;
   $('lab-rows').innerHTML = j.scenarios.map(s => {
-    const ok = s.pass / s.runs, col = s.expect === 3 ? '#62a0ea' : ok >= 0.99 ? '#2ec27e' : ok >= 0.9 ? '#f5c211' : '#e5383b';
+    const ok = s.pass / s.runs, col = s.expect === 3 ? '#38bdf8' : ok >= 0.99 ? '#2bd576' : ok >= 0.9 ? '#ffb703' : '#ff3b30';
     return `<tr><td><b>${esc(s.title)}</b><div class="note" style="margin:0">${s.id}</div></td><td>${ex[s.expect]}</td><td>${s.runs}</td><td>${s.expect === 3 ? '-' : pct(s.pass, s.runs)}</td><td style="width:22%"><div class="bar"><i style="width:${100 * (s.expect === 3 ? s.alerts / s.runs : ok)}%;background:${col}"></i></div></td><td>${pct(s.alerts, s.runs)}</td><td>${s.alerts ? s.decide_avg.toFixed(2) + ' s avg · ' + s.decide_max.toFixed(2) + ' s max' : '-'}</td></tr>`;
   }).join('');
 }
 
-function resize() {
-  for (const id of ['chart', 'hist-rt', 'hist-sh', 'bb']) { const c = $(id); const w = c.clientWidth; if (w && c.width !== w) c.width = w; }
-  drawChart();
-}
+function resize() { drawChart(); if (F) { hist('hist-rt', F.det, '#2bd576'); hist('hist-sh', F.sh, '#ff3b30'); drawMap(F); } }
 window.addEventListener('resize', resize);
 setTimeout(resize, 50);
 if (DEMO) $('demo-banner').style.display = 'block';

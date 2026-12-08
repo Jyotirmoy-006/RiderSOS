@@ -111,7 +111,7 @@ static void outbox(const char *kind_line, const rs_incident_t *I, const char *ta
     snprintf(O->out_to, sizeof(O->out_to), "%s", L->contacts);
     snprintf(O->out_text, sizeof(O->out_text),
              "RiderSOS: %s - %s. %s Location: %s. Time %s.%s%s%s%s",
-             L->rider[0] ? L->rider : "rider", kind_line, tail, loc, when,
+             L->rider[0] ? L->rider : "Rider", kind_line, tail, loc, when,
              L->blood[0] ? " Blood " : "", L->blood, L->notes[0] ? ". " : "", L->notes);
     O->out_sent_count = 0;
     rs_event(S, 3, "sosd", "message #%u queued for %s", O->out_seq, L->contacts[0] ? L->contacts : "(no contacts set)");
@@ -155,6 +155,7 @@ static void take_mail(void)
     I->speed_kmh = m.ev.speed_before_kmh;
     I->peak_g = m.ev.peak_g;
     I->t_trig = m.ev.t_trigger;
+    I->side = m.ev.side;
     I->epoch = m.epoch;
     I->lat = m.lat;
     I->lon = m.lon;

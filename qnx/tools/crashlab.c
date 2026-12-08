@@ -10,6 +10,7 @@
  *
  * SPDX-License-Identifier: MIT
  */
+#include <math.h>
 #include <stdint.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -83,6 +84,12 @@ int main(int argc, char **argv)
     res_t R[SC_COUNT];
     memset(R, 0, sizeof(R));
     uint64_t steps = 0, worst = 0;
+    double lean_se = 0.0, lean_max = 0.0;      /* lean estimate vs model truth while riding */
+    uint64_t lean_n = 0;
+    int side_ok = 0, side_n = 0, side_unknown = 0;
+    static int sc_side[SC_COUNT][3];            /* ok, wrong, unknown */
+    static double sc_lse[SC_COUNT], sc_lmax[SC_COUNT];
+    static uint64_t sc_ln[SC_COUNT];
     uint64_t t_start = cyc();
     static sim_t sim;
     static det_t det;
@@ -109,6 +116,26 @@ int main(int argc, char **argv)
                 double us = (double)dc * 1e6 / cs;
                 int b = (int)(us * 10.0);
                 hist[b > HBINS ? HBINS : b]++;
+                if (det.lean_src == 0 && sim.mode == 0 && sim.v > 5.0f && det.state == DS_RIDING) {
+                    double e = det.lean_deg - sim.phi * 57.29578;
+                    lean_se += e * e;
+                    lean_n++;
+                    sc_lse[sc] += e * e; sc_ln[sc]++; if (fabs(e) > sc_lmax[sc]) sc_lmax[sc] = fabs(e);
+                    if (fabs(e) > lean_max) lean_max = fabs(e);
+                }
+                if (v == DV_CRASH && !crash && sim.mode == 1 && fabsf(sim.rho) > 0.9f) {
+                    side_n++;
+                    if (ev.side == 0) { side_unknown++; sc_side[sc][2]++; }
+                    else if ((ev.side > 0) == (sim.rho > 0)) { side_ok++; sc_side[sc][0]++; }
+                    else {
+                        sc_side[sc][1]++;
+                        if (verbose && sc_side[sc][1] <= 3) {
+                            printf("  SIDE %-9s rho %.0f th %.0f | roll_g %.0f pitch_g %.0f tilt %.0f axes %d right_s %.1f r=(%.2f %.2f %.2f) M-y=(%.2f %.2f %.2f)\n",
+                                   in->id, sim.rho * 57.3, sim.th * 57.3, det.roll_g, det.pitch_g, det.tilt_deg, det.axes_ok, det.right_s,
+                                   det.right_acc[0], det.right_acc[1], det.right_acc[2], -sim.M[1], -sim.M[4], -sim.M[7]);
+                        }
+                    }
+                }
                 if (v == DV_CRASH) { if (!crash) first_alert = ev; crash++; }
                 else if (v == DV_TIPOVER) tip++;
                 else if (v == DV_REJECT) rej++;
@@ -167,6 +194,15 @@ int main(int argc, char **argv)
     printf("  tip-overs classified  %d / %d\n", notify_ok, notify_runs);
     printf("  detector compute      p50 %.1f us   p99.9 %.1f us   worst %.1f us per sample  (%llu samples)\n",
            p50, p999, wmax, (unsigned long long)steps);
+    if (verbose) {
+        for (int sc = 0; sc < SC_COUNT; sc++) {
+            printf("  %-10s lean rms %5.1f max %5.1f | side ok %d wrong %d unknown %d\n", sim_info(sc)->id,
+                   sc_ln[sc] ? sqrt(sc_lse[sc] / sc_ln[sc]) : 0.0, sc_lmax[sc], sc_side[sc][0], sc_side[sc][1], sc_side[sc][2]);
+        }
+    }
+    double lean_rms = lean_n ? sqrt(lean_se / (double)lean_n) : 0.0;
+    printf("  lean estimate         %.1f deg RMS, %.1f deg worst vs model truth while riding (%llu samples)\n", lean_rms, lean_max, (unsigned long long)lean_n);
+    printf("  fall side             %d / %d correct, %d unknown (mount axes not learned yet)\n", side_ok, side_n, side_unknown);
     printf("  wall time             %.1f s\n\n", secs);
 
     if (jpath) {
@@ -174,9 +210,9 @@ int main(int argc, char **argv)
         if (!f) { perror(jpath); return 1; }
         fprintf(f, "{\"runs_per_scenario\":%d,\"samples\":%llu,\"p50_us\":%.2f,\"p999_us\":%.2f,\"worst_us\":%.2f,"
                    "\"wall_s\":%.2f,\"crash_hit\":%d,\"crash_runs\":%d,\"false_alarm\":%d,\"silent_runs\":%d,"
-                   "\"notify_ok\":%d,\"notify_runs\":%d,\"time\":%ld,\"scenarios\":[",
+                   "\"notify_ok\":%d,\"notify_runs\":%d,\"lean_rms\":%.2f,\"lean_max\":%.2f,\"side_ok\":%d,\"side_n\":%d,\"side_unk\":%d,\"time\":%ld,\"scenarios\":[",
                 n, (unsigned long long)steps, p50, p999, wmax, secs, alert_hit, alert_runs, silent_false,
-                silent_runs, notify_ok, notify_runs, (long)time(NULL));
+                silent_runs, notify_ok, notify_runs, lean_rms, lean_max, side_ok, side_n, side_unknown, (long)time(NULL));
         int first = 1;
         for (int sc = 0; sc < SC_COUNT; sc++) {
             res_t *x = &R[sc];

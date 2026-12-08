@@ -8,7 +8,11 @@ RiderSOS is the crash-call unit those bikes are missing. It detects a two-wheele
 
 **Live demo (recorded session from the QNX unit, replayed in the browser): https://ridersos.vercel.app**
 
-![Live console during a detected crash](docs/img/live.png)
+![Live console: the ride scene is drawn from what the unit measures](docs/img/live.png)
+
+The Live tab draws the ride from the unit's own estimates: lean angle from turn physics, the road's curve from that lean (1/R = g·tan(lean)/v²), the bike's fall side from learned axes, GNSS track on the map. Nothing in the picture is scripted on the browser side.
+
+![Hard cornering, lean from turn physics](docs/img/riding.png)
 
 ## Why it is different
 
@@ -64,7 +68,7 @@ In the product, the phone's jobs move into the unit: an SPI IMU, a GNSS receiver
 
 ![Crash Lab](docs/img/lab.png)
 
-* **Crash Lab**, 200 randomised runs per scenario through the exact detector object code, on the QNX target: 1400/1400 crashes detected, 0/1600 false alarms in non-crash rides (city ride, hard cornering, potholes, speed bumps, gravel, emergency stop, dropped phone, side stand), 200/200 parked tip-overs classified as "notify only". Detector compute: 0.1 µs per sample at p99.9. Every run randomises speed, lean, impact, mounting orientation, sample rate (100-400 Hz), 8 g / 16 g accelerometer clipping, noise and GNSS lag. **These are physics-model scenarios, not real crashes.** The honest limitation is listed in the lab itself: a phone falling off its mount mid-ride rings the countdown ~90% of the time (the rider cancels); the production unit is bolted to the frame.
+* **Crash Lab**, 200 randomised runs per scenario through the exact detector object code, on the QNX target: 1400/1400 crashes detected, 0/1600 false alarms in non-crash rides (city ride, hard cornering, potholes, speed bumps, gravel, emergency stop, dropped phone, side stand), 200/200 parked tip-overs classified as "notify only". Detector compute: 0.2 µs per sample at p99.9. The lean angle the unit estimates while riding is within 3.0° RMS of the model's true lean, and when the unit names the side a crashed bike lies on it is right 873 / 873 times (527 crashes are reported as side unknown, mostly too slow or without GNSS to learn the bike's axes). Every run randomises speed, lean, impact, mounting orientation, sample rate (100-400 Hz), 8 g / 16 g accelerometer clipping, noise and GNSS lag. **These are physics-model scenarios, not real crashes.** The honest limitation is listed in the lab itself: a phone falling off its mount mid-ride rings the countdown ~90% of the time (the rider cancels); the production unit is bolted to the frame.
 * **Timing under load** ([docs/img/proof.png](docs/img/proof.png)), infotainment burning 100% of every core: sample → verdict p99 **192 µs**, worst 1.1 ms for the real-time crash path; **3.0 ms** p99 for the identical code as an ordinary task. Verdict → sosd hand-off: 13 µs typical, 92 µs worst.
 * **Recovery:** crashd back in service 22 ms after `kill -9`, sosd 107 ms (countdown continued), a frozen infotainment stack detected and restarted in 3.3 s, crash path unaffected.
 * **Honesty about the VM:** a priority-63 monitor pinned to the crash CPU counts the times the whole virtual machine was frozen by QEMU / WSL / Windows. Late ticks during those stalls are counted separately, not hidden, and not blamed on QNX. On a quiet host they are rare; with a game running on the laptop they are frequent.

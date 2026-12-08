@@ -185,7 +185,7 @@ static void do_cmd(int fd, const char *body, size_t len)
         if (sim_find(a) < 0) { rc = EINVAL; }
         else {
             if (sim_pid > 0) kill(sim_pid, SIGKILL);
-            char *extra[] = { "-s", a, NULL };
+            char *extra[] = { "-q", "-s", a, NULL };
             sim_pid = spawn_low("ridesim", extra, 15);
             snprintf(sim_name, sizeof(sim_name), "%s", a);
             rc = sim_pid > 0 ? 0 : EIO;
@@ -362,12 +362,13 @@ static size_t det_json(char *o, size_t cap, const rs_det_t *d, const rs_hist_t *
     J("{\"st\":%d,\"run\":%d,\"pid\":%d,\"a\":%.3f,\"tilt\":%.1f,\"gyro\":%.2f,\"kmh\":%.1f,\"mot\":%.3f,"
       "\"peak\":%.2f,\"proc\":%llu,\"ticks\":%llu,\"miss\":%llu,\"lost\":%llu,\"tmax\":%.1f,\"jit\":%.1f,"
       "\"trig\":%u,\"crash\":%u,\"tip\":%u,\"rej\":%u,\"p50\":%.0f,\"p99\":%.0f,\"p999\":%.0f,\"max\":%.0f,\"n\":%llu,\"last\":%.0f,"
-      "\"hmiss\":%llu,\"hdel\":%llu}",
+      "\"hmiss\":%llu,\"hdel\":%llu,\"lean\":%.1f,\"pitch\":%.1f,\"lsrc\":%d,\"axes\":%d}",
       d->state, d->running, d->pid, d->amag_g, d->tilt_deg, d->gyro, d->speed_kmh, d->motion_g, d->peak_g_10s,
       (unsigned long long)d->processed, (unsigned long long)d->ticks, (unsigned long long)d->misses,
       (unsigned long long)d->lost, d->tick_max_us, d->jitter_max_us, d->n_triggers, d->n_crash, d->n_tipover,
       d->n_reject, rs_hist_pct(h, 0.5), rs_hist_pct(h, 0.99), rs_hist_pct(h, 0.999), h->max_us,
-      (unsigned long long)h->n, h->last_us, (unsigned long long)d->host_misses, (unsigned long long)d->host_delayed);
+      (unsigned long long)h->n, h->last_us, (unsigned long long)d->host_misses, (unsigned long long)d->host_delayed,
+      d->lean_deg, d->pitch_deg, d->lean_src, d->axes_ok);
     return n;
 }
 
@@ -424,8 +425,8 @@ static size_t build_frame(char *o, size_t cap, uint64_t *ev_seen)
     for (uint32_t k = 0; k < cnt; k++) {
         const rs_incident_t *I = &O.inc[(O.n_inc - 1 - k) % RS_INCIDENTS];
         J("%s{\"id\":%u,\"v\":%d,\"k\":%d,\"sev\":%d,\"out\":%d,\"tw\":%.0f,\"kmh\":%.0f,\"g\":%.1f,\"lat\":%.5f,\"lon\":%.5f,"
-          "\"td\":%.0f,\"ts\":%.0f,\"why\":", k ? "," : "", I->id, I->verdict, I->kind, I->severity, I->outcome, I->t_wall,
-          I->speed_kmh, I->peak_g, I->lat, I->lon, I->t_detect_us, I->t_sos_us);
+          "\"td\":%.0f,\"ts\":%.0f,\"side\":%d,\"why\":", k ? "," : "", I->id, I->verdict, I->kind, I->severity, I->outcome, I->t_wall,
+          I->speed_kmh, I->peak_g, I->lat, I->lon, I->t_detect_us, I->t_sos_us, I->side);
         JS(I->reason);
         J(",\"file\":");
         JS(I->file);
@@ -440,7 +441,7 @@ static size_t build_frame(char *o, size_t cap, uint64_t *ev_seen)
           P->restart_ms, P->alive);
     }
     J("],\"stall\":{\"n\":%llu,\"worst\":%.1f,\"last\":%.1f,\"tw\":%.0f},", (unsigned long long)S->stall.count, S->stall.worst_ms, S->stall.last_ms, S->stall.last_wall);
-    J("\"info\":{\"load\":%d,\"fps\":%.0f,\"thr\":%d},\"sim\":", S->info.load_pct, S->info.fps, S->info.threads);
+    J("\"info\":{\"load\":%d,\"fps\":%.0f,\"late\":%.0f,\"thr\":%d},\"sim\":", S->info.load_pct, S->info.fps, S->info.late_pct, S->info.threads);
     JS(sim_name);
     J(",\"simrun\":%d,\"lab\":%d,\"ev\":[", sim_pid > 0, lab_pid > 0);
     uint64_t head = S->ev_head, from = *ev_seen;

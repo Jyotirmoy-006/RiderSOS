@@ -5,6 +5,7 @@
  *   ridesim -s <scenario> [-r seed] [-x speed] [-H host] [-p port]
  *   ridesim -f <ride.rsl> [-x speed] ...        replay a ride recorded by the phone app
  *   ridesim -l                                  list scenarios
+ *   -q   quick: the event happens after ~15 s instead of 30-45 s (console demo buttons)
  *
  * SPDX-License-Identifier: MIT
  */
@@ -57,7 +58,8 @@ int main(int argc, char **argv)
     int port = 9000, opt;
     unsigned seed = (unsigned)time(NULL);
     double speed = 1.0;
-    while ((opt = getopt(argc, argv, "s:r:x:H:p:f:l")) != -1) {
+    int quick = 0;
+    while ((opt = getopt(argc, argv, "s:r:x:H:p:f:lq")) != -1) {
         switch (opt) {
         case 's': scn_id = optarg; break;
         case 'r': seed = (unsigned)strtoul(optarg, NULL, 0); break;
@@ -65,6 +67,7 @@ int main(int argc, char **argv)
         case 'H': host = optarg; break;
         case 'p': port = atoi(optarg); break;
         case 'f': file = optarg; break;
+        case 'q': quick = 1; break;
         case 'l':
             for (int i = 0; i < SC_COUNT; i++) printf("%-10s %s\n", sim_info(i)->id, sim_info(i)->title);
             return 0;
@@ -113,6 +116,12 @@ int main(int argc, char **argv)
         if (scn < 0) { fprintf(stderr, "unknown scenario %s (ridesim -l)\n", scn_id); return 1; }
         static sim_t s;
         sim_init(&s, scn, seed);
+        if (quick && s.t_event > 15.0 && s.t_event < 1e8) {
+            /* demo: the event after ~15 s of riding (fewer turns to learn the mount axes from) */
+            double shift = s.t_event - 15.0;
+            s.t_event -= shift;
+            s.t_end -= shift;
+        }
         snprintf(line, sizeof(line), "H sim %s #%u\n", scn_id, seed);
         sendall(fd, line, strlen(line));
         sim_out_t o;

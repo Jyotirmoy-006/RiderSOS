@@ -16,6 +16,21 @@ Source: [qnx/common/detect.c](../qnx/common/detect.c). Pure C99, no allocation, 
 
 **Cornering does not look like falling.** In a coordinated turn, gravity plus the centripetal force point along the bike's own vertical axis. An accelerometer on the bike therefore reads "upright" even at 50° lean. Lying on the road, the same accelerometer reads about 90° from the riding reference. This is why tilt is computed from the accelerometer and not from integrating the gyroscope.
 
+## Attitude: lean, fall side, pitch
+
+* **Lean while riding.** In a steady turn the yaw rate about the vertical is g·tan(φ)/v. The gyroscope measures its component along the bike's own axis, ω_z = yaw·cos(φ), so **sin(φ) = v·ω_z / g**, with v from GNSS. This is the coordinated-turn model used in motorcycle lean estimation research (e.g. [arXiv 2302.06265](https://arxiv.org/abs/2302.06265)). Crash Lab: 3.0° RMS against the model's true lean; worst in fast flicks (sport riding, 8.7° RMS), where the turn is not steady and GNSS speed lags.
+* **Bike axes from any mounting.** During turns, the gyro component perpendicular to the bike's axis is -yaw·sin(φ) along the bike's y axis. yaw and lean share their sign in a coordinated turn, so this vector always points to the bike's **right**. The unit integrates it over turns and then knows left from right, whatever way the phone or unit is mounted.
+* **Fall side.** A slide-out drops the bike to the inside of the turn it was in, a highside throws it to the outside; without a clear lean (collision, rear-end) the learned axes and gravity decide. If neither is available the side is reported as unknown rather than guessed.
+
+## Physics fixes made after review
+
+* The simulator's gyroscope and heading had opposite sign conventions (a left lean produced a right turn on the map), and heading changed at 20% of the physical rate. Fixed: lean + = left, yaw + = left turn, heading changes at g·tan(φ)/v.
+* City rides now go straight with discrete turns instead of a permanent slalom.
+* A bike lying on its side rests on the bar end and footpeg at about 70-88°, not flat at 90°.
+* A highside now throws the bike to the outside of the turn (it was random).
+* Scenarios ride 30-45 s before the event so the unit learns the bike's axes from real turns (console demo buttons use 15 s).
+* The infotainment stand-in reported ~1,500 "map frames per second"; it now renders at a 60 fps target and reports real frame rate and late frames, so overload shows as a stuttering map.
+
 ## State machine
 
 ```

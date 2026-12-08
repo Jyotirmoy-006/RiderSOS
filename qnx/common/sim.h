@@ -58,6 +58,8 @@ typedef struct {
     float v, v_cruise, a_long;
     float phi, phi_lean;     /* coordinated lean, rad */
     float phi_prev, phid;    /* lean rate, rad/s */
+    float turn_t0, turn_dur, turn_lean, next_turn;   /* city riding: discrete turns */
+    int in_turn;
     float rho, th, rhod, thd;/* attitude roll/pitch and rates */
     float s_norm;            /* normal-force factor (1 resting, 0 free fall) */
     float fric_g, scrape_g;

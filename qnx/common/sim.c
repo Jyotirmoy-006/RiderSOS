@@ -113,11 +113,12 @@ static void add_imp(sim_t *s, float t0, float dur, float amp, float x, float y, 
     p->dir[0] = x / n; p->dir[1] = y / n; p->dir[2] = z / n;
 }
 
-/* "up" direction (world z) expressed in the bike frame for roll rho, pitch th */
+/* "up" direction (world z) expressed in the bike frame for roll rho (+ = leaning left) and
+ * pitch th (+ = nose up). A bike leaning left sees world-up towards its right (-y). */
 static void up_bike(float rho, float th, float u[3])
 {
     u[0] = -sinf(th);
-    u[1] = sinf(rho) * cosf(th);
+    u[1] = -sinf(rho) * cosf(th);
     u[2] = cosf(rho) * cosf(th);
 }
 
@@ -137,7 +138,7 @@ void sim_init(sim_t *s, int scn, uint32_t seed)
     rand_rot(s, s->M);
     s->v_cruise = urand(s, 25.0f, 70.0f) / 3.6f;
     s->vib_g = urand(s, 0.03f, 0.10f);
-    s->t_event = urand(s, 12.0f, 16.0f);
+    s->t_event = urand(s, 30.0f, 45.0f);   /* ride a while first: the unit learns the mount axes from turns */
     s->t_end = s->t_event + 14.0;
     s->phi_lean = urand(s, 15.0f, 35.0f) * DEG2RAD;
     s->p[0] = urand(s, 4.0f, 7.0f);          /* turn period */
@@ -148,13 +149,14 @@ void sim_init(sim_t *s, int scn, uint32_t seed)
     s->heading = urand(s, 0, 6.283f);
     s->next_imu = 0.0;
     s->next_gps = urand(s, 0.2f, 1.0f);
+    s->next_turn = urand(s, 4.0f, 8.0f);
     switch (scn) {
-    case SC_RIDE:   s->t_end = 42.0; s->t_event = 16.0; break;
+    case SC_RIDE:   s->t_end = s->t_event + 26.0; break;
     case SC_CORNERS:
         s->phi_lean = urand(s, 40.0f, 55.0f) * DEG2RAD;
         s->p[0] = urand(s, 2.5f, 4.0f);
         s->v_cruise = urand(s, 45.0f, 90.0f) / 3.6f;
-        s->t_end = 36.0;
+        s->t_end = 60.0;
         break;
     case SC_ROUGH: s->t_end = s->t_event + 22.0; break;
     case SC_LOWSIDE_NOGPS: s->gps_fix_allowed = 0; break;
@@ -210,8 +212,27 @@ static void script(sim_t *s)
         break;
     case P_CRUISE: {
         s->a_long = 0.3f * (s->v_cruise - s->v);
-        float per = s->p[0];
-        float target = s->phi_lean * sinf(6.2831853f * tt / per);
+        float target;
+        if (scn == SC_CORNERS) {
+            /* twisty road: continuous left-right flicks */
+            target = s->phi_lean * sinf(6.2831853f * tt / s->p[0]);
+        } else {
+            /* ordinary roads: mostly straight, with discrete turns (lean into the turn and out) */
+            int force = tt >= s->t_event && !s->in_turn &&
+                        (scn == SC_LOWSIDE || scn == SC_LOWSIDE_NOGPS || scn == SC_GETUP ||
+                         scn == SC_SLOWFALL || scn == SC_HIGHSIDE);
+            if (!s->in_turn && (tt >= s->next_turn || force)) {
+                s->in_turn = 1;
+                s->turn_t0 = tt;
+                s->turn_dur = urand(s, 2.5f, 5.0f);
+                s->turn_lean = (urand(s, 0, 1) < 0.5f ? -1.0f : 1.0f) * s->phi_lean * (force ? 1.0f : urand(s, 0.5f, 1.0f));
+            }
+            if (s->in_turn && tt - s->turn_t0 >= s->turn_dur) {
+                s->in_turn = 0;
+                s->next_turn = tt + urand(s, 2.0f, 7.0f);
+            }
+            target = s->in_turn ? s->turn_lean * sinf(3.14159265f * (tt - s->turn_t0) / s->turn_dur) : 0.0f;
+        }
         float maxd = (scn == SC_CORNERS ? 1.6f : 0.8f) * DT;
         float d = target - s->phi;
         s->phi += d > maxd ? maxd : d < -maxd ? -maxd : d;
@@ -255,12 +276,12 @@ static void script(sim_t *s)
         case SC_GETUP:
         case SC_SLOWFALL:
             /* wait until the bike is well into a corner */
-            if (fabsf(s->phi) > 0.7f * s->phi_lean) {
+            if (s->in_turn && fabsf(s->phi) > 0.8f * fabsf(s->turn_lean)) {
                 start_fall(s, (s->phi > 0 ? 1.0f : -1.0f) * urand(s, 1.5f, 3.0f));
             }
             break;
         case SC_HIGHSIDE:
-            if (fabsf(s->phi) > 0.6f * s->phi_lean) {
+            if (s->in_turn && fabsf(s->phi) > 0.6f * fabsf(s->turn_lean)) {
                 s->mode = 1;
                 s->rho = s->phi;
                 s->rhod = (s->phi > 0 ? -1.0f : 1.0f) * urand(s, 6.0f, 10.0f);
@@ -269,7 +290,7 @@ static void script(sim_t *s)
                 add_imp(s, tt, 0.12f, urand(s, 1.5f, 2.5f), 0, 0, 1);
                 enter(s, P_FLY);
                 s->p[3] = urand(s, 0.2f, 0.5f);       /* airborne time */
-                s->p[4] = urand(s, 90.0f, 170.0f) * DEG2RAD * (urand(s, 0, 1) < 0.5f ? -1 : 1);
+                s->p[4] = urand(s, 70.0f, 105.0f) * DEG2RAD * (s->phi > 0 ? -1.0f : 1.0f);
             }
             break;
         case SC_COLLISION:
@@ -344,7 +365,7 @@ static void script(sim_t *s)
         /* inverted pendulum around the contact patch */
         float sgn = s->rho >= 0 ? 1.0f : -1.0f;
         s->rhod += sgn * (G / 0.6f) * sinf(fabsf(s->rho)) * DT * 0.5f;
-        if (fabsf(s->rho) >= (s->p[1] ? s->p[1] : (s->p[1] = urand(s, 85.0f, 95.0f) * DEG2RAD))) {
+        if (fabsf(s->rho) >= (s->p[1] ? s->p[1] : (s->p[1] = urand(s, 70.0f, 88.0f) * DEG2RAD))) {
             s->rho = sgn * s->p[1];
             s->rhod = 0;
             s->s_norm = 1.0f;
@@ -470,7 +491,7 @@ static void physics(sim_t *s)
             if (s->v < 0) s->v = 0;
         }
     }
-    s->heading += (s->mode == 0 && s->v > 1) ? G * tanf(s->phi) / s->v * DT * 0.2 : 0;
+    s->heading -= (s->mode == 0 && s->v > 1) ? G * tanf(s->phi) / s->v * DT : 0;
     s->lat += (double)s->v * cos(s->heading) * DT / 111320.0;
     s->lon += (double)s->v * sin(s->heading) * DT / (111320.0 * 0.974);
     s->t += DT;
@@ -492,15 +513,15 @@ static void sense(sim_t *s, sim_out_t *o)
         fb[2] = G / (c > 0.2f ? c : 0.2f);
         float yaw = s->v > 1.0f ? G * tanf(s->phi) / s->v : 0.0f;
         /* body rates: lean rate about x, yaw rate split by the lean angle */
-        wb[0] = s->phid;
-        wb[1] = s->thd + yaw * sinf(s->phi);
+        wb[0] = -s->phid;                   /* leaning left = negative roll about x */
+        wb[1] = -s->thd - yaw * sinf(s->phi);
         wb[2] = yaw * cosf(s->phi);
     } else if (s->mode == 1) {
         float u[3];
         up_bike(s->rho, s->th, u);
         for (int i = 0; i < 3; i++) fb[i] = G * s->s_norm * u[i];
         if (s->fric_g > 0 && s->v > 0) fb[0] -= s->fric_g * G;
-        wb[0] = s->rhod; wb[1] = s->thd; wb[2] = 0.0f;
+        wb[0] = -s->rhod; wb[1] = -s->thd; wb[2] = 0.0f;
     } else {
         for (int i = 0; i < 3; i++) {
             fb[i] = G * s->s_norm * s->dev_up[i];
