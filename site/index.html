@@ -87,6 +87,12 @@ select{background:#1a1d24;color:var(--text);border:1px solid var(--line2);paddin
 .live{display:grid;grid-template-columns:minmax(0,1.75fr) minmax(330px,1fr);gap:16px}
 @media(max-width:1150px){.live,.g3,.g2{grid-template-columns:1fr}}
 .stage{position:relative;overflow:hidden;background:#000;aspect-ratio:16/8.4;clip-path:polygon(0 0,calc(100% - 26px) 0,100% 26px,100% 100%,26px 100%,0 calc(100% - 26px));box-shadow:0 0 0 1px #2a2f38}
+#load3d{position:absolute;inset:0;z-index:5;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;background:linear-gradient(180deg,#1b2230,#121722);transition:opacity .5s}
+#load3d.done{opacity:0;pointer-events:none}
+#load3d .lt{font:600 15px "Barlow Condensed",sans-serif;letter-spacing:.2em;text-transform:uppercase;color:#cbd5e1}
+#load3d .lb{width:240px;height:4px;border-radius:2px;background:#2a3446;overflow:hidden}
+#load3d .lb i{display:block;height:100%;width:0;background:#ff6a13;transition:width .2s}
+#load3d .ls{font:12px monospace;color:#7b8798}
 .stage canvas#scene{position:absolute;inset:0;width:100%;height:100%}
 .stage.alarming{box-shadow:0 0 0 2px var(--red),0 0 40px rgba(239,59,45,.6)}
 .hud{position:absolute;inset:0;pointer-events:none}
@@ -227,6 +233,7 @@ select{background:#1a1d24;color:var(--text);border:1px solid var(--line2);paddin
   <div>
    <div class="stage" id="stage">
      <canvas id="scene"></canvas>
+     <div id="load3d"><div class="lt">Loading 3D scene</div><div class="lb"><i id="load3d-bar"></i></div><div class="ls" id="load3d-pct">0%</div></div>
      <div class="hud">
        <div class="tl"><span class="chip s6" id="hud-state"><i></i><span>OFFLINE</span></span><span class="chip small" id="hud-src">-</span></div>
        <div class="note3d" id="hud-note">3D view of the unit's telemetry<br>simulator course &middot; city street</div>

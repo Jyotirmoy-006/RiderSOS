@@ -11,6 +11,7 @@
 // unit's lean (yaw rate = g * tan(lean) / v) and extended straight ahead.
 // SPDX-License-Identifier: MIT
 import * as THREE from 'three';
+THREE.DefaultLoadingManager.onProgress = (u, i, n) => { const p = n ? Math.round(100 * i / n) : 0; const b = document.getElementById('load3d-bar'), t = document.getElementById('load3d-pct'); if (b) b.style.width = p + '%'; if (t) t.textContent = p + '%'; };
 import { RGBELoader } from './RGBELoader.js';
 import { GLTFLoader } from './GLTFLoader.js';
 import { EffectComposer } from './EffectComposer.js';
@@ -524,7 +525,7 @@ export function init(c, opts = {}) {
         for (const m of [].concat(o.material)) for (const k of ['map', 'normalMap', 'roughnessMap', 'metalnessMap', 'emissiveMap', 'aoMap'])
           if (m[k] && !seen.has(m[k])) { seen.add(m[k]); R.initTexture(m[k]); }
       });
-      riderLying.visible = false; ready = true; window.RS3D_T.ready = Math.round(performance.now());
+      riderLying.visible = false; ready = true; window.RS3D_T.ready = Math.round(performance.now()); { const l = document.getElementById('load3d'); if (l) l.classList.add('done'); }
     });
   }).then(() => {
     window.RS3D_INFO = { ref: bike.userData.ref, wheelR0 };
