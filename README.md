@@ -103,7 +103,7 @@ bash host/wsl/rider.sh ssh cat /dev/sos
 
 ### Connect the phone
 
-1. Build or install the app: `android/` builds with Gradle 8.13 (`gradlew assembleDebug`), or install `app-debug.apk` from the GitHub release.
+1. Build or install the app: `android/` builds with Gradle 8.13 (`gradlew assembleDebug`), or download the prebuilt debug APK: [apk/RiderSOS-debug.apk](https://github.com/Jyotirmoy-006/RiderSOS/raw/main/apk/RiderSOS-debug.apk) (debug-signed, built from the current source; not yet tested on a physical phone).
 2. **USB (simplest):** `adb reverse tcp:7000 tcp:9000` and keep the unit address `127.0.0.1:7000` in the app.
    **Wi-Fi:** on Windows run `python host\bridge\bridge.py`; it prints the address to type into the app (`<laptop-ip>:7000`). Allow Python through the firewall on private networks.
 3. In the app: name, blood group, notes and emergency numbers → **Save** → **Start ride**. Mount the phone firmly. The console header shows `phone … Hz`.
