@@ -18,10 +18,10 @@ INTRO, END_HOLD = 2.2, 4.0
 
 # (id, silence before the line in seconds, text as it is spoken)
 LINES = [
-    ("n1", 0, "Every year, three hundred thousand two-wheeler riders die on the road."),
-    ("n2", 0.3, "Seventy-five thousand of them in India."),
+    ("n1", 0, "Every year, over three hundred thousand riders of two and three-wheelers die on the road."),
+    ("n2", 0.3, "In India alone, more than eighty thousand, in twenty twenty-four."),
     ("n3", 0.8, "A modern car calls for help on its own. Most motorcycles? Nothing."),
-    ("n4", 0.4, "And the first hour matters. Half of these deaths could be avoided, if help arrives in time."),
+    ("n4", 0.4, "And time matters. India's own road ministry says about fifty thousand road deaths a year could be avoided, with treatment in time."),
     ("n5", 0.9, "So I built RiderSOS. A crash-call unit for bikes, running on Q N X."),
     ("n6", 0.3, "It spots the crash, and gives you a few seconds to say you're okay. If you don't, it texts your people your location, and your blood group."),
     ("n7", 0.9, "Here's the unit, riding. Leans, turns. Nothing happens."),

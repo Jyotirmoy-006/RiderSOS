@@ -136,8 +136,8 @@ function drawBG(t) {
 
 // ------------------------------------------------------------------ scene 1: the problem
 const P = {};
-P.big = mk('div', 'abs', 'text-align:center;white-space:nowrap', `<div class="xl" id="pn" style="text-shadow:0 0 70px rgba(255,106,19,.4)">0</div><div class="md or" style="margin-top:16px">two-wheeler riders die on the world's roads every year</div><div class="mono" style="margin-top:14px">WHO · about 30% of 1.19 million road deaths</div>`);
-P.in = mk('div', 'abs', 'text-align:center;white-space:nowrap', `<div class="xl" id="pi" style="text-shadow:0 0 70px rgba(255,106,19,.4)">0</div><div class="md or" style="margin-top:16px">in India alone, in 2022</div><div class="mono" style="margin-top:14px">two-wheeler riders killed · 168,491 road deaths in total</div>`);
+P.big = mk('div', 'abs', 'text-align:center;white-space:nowrap', `<div class="xl" id="pn" style="text-shadow:0 0 70px rgba(255,106,19,.4)">0</div><div class="md or" style="margin-top:16px">riders of two- and three-wheelers die on the world's roads every year</div><div class="mono" style="margin-top:14px">WHO · about 30% of 1.19 million road deaths</div>`);
+P.in = mk('div', 'abs', 'text-align:center;white-space:nowrap', `<div class="xl" id="pi" style="text-shadow:0 0 70px rgba(255,106,19,.4)">0</div><div class="md or" style="margin-top:16px">in India alone, in 2024</div><div class="mono" style="margin-top:14px">two-wheeler riders killed · MoRTH, Road Accidents in India 2024</div>`);
 P.cmp = mk('div', 'abs', 'width:1700px;height:560px', '');
 const mkSide = (x, icon, color, title, line) => mk('div', 'card', `position:absolute;left:${x}px;top:0;width:790px;height:560px;text-align:center`, `<div id="ic" style="width:430px;height:196px;margin:70px auto 0;color:${color}">${icon}</div><div class="lg" style="font-size:96px;margin-top:20px;color:${color}">${title}</div><div class="md" style="margin-top:12px;color:#c8ced8">${line}</div>`, P.cmp);
 P.car = mkSide(0, CAR, '#34d399', 'Car', 'calls for help by itself');
@@ -151,13 +151,13 @@ P.hring = mk('svg', '', 'position:absolute;left:0;top:0', '', P.hour); P.hring.s
 sv('circle', { cx: 280, cy: 280, r: 230, fill: 'none', stroke: '#1d222b', 'stroke-width': 26 }, P.hring);
 const hArc = sv('circle', { cx: 280, cy: 280, r: 230, fill: 'none', stroke: '#ff6a13', 'stroke-width': 26, 'stroke-linecap': 'round', transform: 'rotate(-90 280 280)', 'stroke-dasharray': '0 2000' }, P.hring);
 for (let i = 0; i < 12; i++) { const a = i / 12 * 6.2832; sv('line', { x1: 280 + Math.cos(a) * 262, y1: 280 + Math.sin(a) * 262, x2: 280 + Math.cos(a) * 276, y2: 280 + Math.sin(a) * 276, stroke: '#3b414d', 'stroke-width': 3 }, P.hring); }
-P.hnum = mk('div', '', 'position:absolute;left:0;top:200px;width:560px;text-align:center', `<div class="lg" style="font-size:150px">1 HOUR</div>`, P.hour);
-P.htxt = mk('div', '', 'position:absolute;left:640px;top:110px;width:860px', `<div class="md" style="font-size:64px;line-height:1.08">At least <span class="or">half</span> of road deaths could be avoided with care in the first hour</div><div class="mono" style="margin-top:24px">Law Commission of India, 201st Report (2006)</div>`, P.hour);
+P.hnum = mk('div', '', 'position:absolute;left:0;top:200px;width:560px;text-align:center', `<div class="lg" style="font-size:112px;line-height:1">GOLDEN<br>HOUR</div>`, P.hour);
+P.htxt = mk('div', '', 'position:absolute;left:640px;top:110px;width:860px', `<div class="md" style="font-size:64px;line-height:1.08">About <span class="or">50,000</span> road deaths a year could be avoided with timely treatment</div><div class="mono" style="margin-top:24px">AIIMS-Delhi-led committee, as cited by the Road Transport Minister, 2026</div>`, P.hour);
 function sceneProblem(t) {
   const n = item(P.big, t, S('n1') - .3, S('n2') - .1, { x: W / 2, y: 520, blur: 18, dy: 30 });
   document.getElementById('pn').textContent = fmt(300000 * eo(seg(t, S('n1') + .1, S('n1') + 3.2))) + (t > S('n1') + 3.2 ? '+' : '');
   item(P.in, t, S('n2') - .15, S('n3') - .5, { x: W / 2, y: 520, blur: 18, dy: 30 });
-  document.getElementById('pi').textContent = fmt(75000 * eo(seg(t, S('n2') - .05, S('n2') + 2.4)));
+  document.getElementById('pi').textContent = fmt(81740 * eo(seg(t, S('n2') - .05, S('n2') + 2.4))) + (t > S('n2') + 2.4 ? '+' : '');
   item(P.cmp, t, S('n3') - .3, S('n4') - .2, { x: 110, y: 230, tl: true, s0: .96, blur: 10 });
   const u = t - S('n3');
   ringC.forEach((r, i) => { const k = ((u * .55 + i / 3) % 1 + 1) % 1; r.setAttribute('r', 20 + k * 240); r.setAttribute('stroke-opacity', (1 - k) * .75 * clamp(u + .3)); });

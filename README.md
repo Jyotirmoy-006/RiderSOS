@@ -2,11 +2,23 @@
 
 **Category:** Automotive & Mobility · **QNX version:** QNX SDP 8.0 (QNX OS 8.0) · **Target:** x86_64 QEMU image built with `mkqnximage` (Raspberry Pi 5 / aarch64le builds with `ARCH=aarch64le`) · **Toolchain:** `qcc` (GCC 12.2, `gcc_ntox86_64`)
 
-Cars in the EU must call 112 by themselves after a serious crash (eCall). Phones from Apple can do the same, but only for passenger cars. Motorcycles and scooters get neither, although their riders make up about 30% of the world's 1.19 million road deaths each year. In India alone two-wheeler riders died about 75,000 times in 2022. The Law Commission of India estimates that at least half of road-crash deaths could be prevented if the victim reaches a hospital within the first hour.
+Cars in the EU must call 112 by themselves after a serious crash (eCall). Phones from Apple can do the same, but only for passenger cars. Motorcycles and scooters get neither, although their riders make up about 30% of the world's 1.19 million road deaths each year. In India alone more than 80,000 two-wheeler riders died in 2024. India's road transport minister, citing an AIIMS-Delhi-led committee (2026), says about 30% of road-crash victims, roughly 50,000 lives a year, could be saved with immediate hospital care.
 
 RiderSOS is the crash-call unit those bikes are missing. It detects a two-wheeler crash, gives the rider a short window to cancel, then sends the rider's location, crash type and medical notes to emergency contacts, and keeps a tamper-evident black box of the crash. It runs on QNX because the alert chain must keep its timing and keep working when everything else on the bike's computer is overloaded or crashing.
 
 **Live demo (recorded session from the QNX unit, replayed in the browser): https://ridersos.vercel.app**
+
+## Judges: three ways to check it, from 30 seconds up
+
+| Time | What | What you need |
+|---|---|---|
+| **30 s** | Open https://ridersos.vercel.app. A real slide-out recorded from the QNX unit replays: the bike goes down, the unit counts down 10 s, then the message is queued. Click the **Real-time proof**, **Incidents & black box** and **Crash Lab** tabs for the measured numbers. | A browser. Nothing to install. |
+| **3 min** | Demo video (linked on the Devpost page): the same unit running live, a phone connected, the alarm on the phone, and recovery after `kill -9`. | A browser. |
+| **20-60 min** | Run the unit yourself: `bash host/wsl/quickstart.sh` (builds, boots the QNX 8.0 image, deploys, prints the address). Then open http://localhost:8090 and press **Slide-out crash**. | QNX SDP 8.0 with a licence, WSL2 or Ubuntu, QEMU with KVM. |
+
+The Android app is **optional** for judging: the console shows the phone screen next to the ride, driven by the same unit. To try the app anyway, [download the APK](https://github.com/Jyotirmoy-006/RiderSOS/raw/main/apk/RiderSOS-debug.apk) (debug-signed, not yet tested on a physical phone).
+
+The website is a **replay** of a session recorded from the QNX unit, because QNX cannot run on web hosting. The buttons there are disabled and a banner says so. The measured numbers come from the unit; see "Results" below for what is simulated and what is measured.
 
 ![Live console: the ride scene is drawn from what the unit measures](docs/img/live.png)
 
@@ -144,6 +156,6 @@ MIT, see [LICENSE](LICENSE). Third-party files in `web/`: three.js r170 (MIT, `w
 ## Sources
 
 * WHO, Global status report on road safety 2023 (1.19 million deaths in 2021); powered two- and three-wheelers ≈30% of deaths ([WHO / IRTAD 2026](https://www.nrso.ntua.gr/irtad2026/wp-content/uploads/2026/04/IRTAD_2026_37.pdf)).
-* India 2022: ~75,000 two-wheeler deaths, 44% of 168,491 ([The Hindu](https://www.thehindu.com/business/uninsured-two-wheelers-are-a-major-safety-concern/article69072121.ece)); 84,599 in 2024 ([Times of India](https://timesofindia.indiatimes.com/india/over-1-1-lakh-2-wheeler-riders-and-pedestrians-killed-on-roads-in-2024/articleshow/130917119.cms)).
-* Law Commission of India, 201st Report (2006): at least 50% of fatalities avertable within the golden hour, quoted in the [Cashless Treatment Scheme guidelines](https://www.govtschemes.in/sites/default/files/2025-06/Cashless%20Treatment%20of%20Road%20Accident%20Victims%20Scheme%20Guidelines_0.pdf).
+* India 2024: more than 80,000 two-wheeler rider deaths (tallies differ: 81,740 to 84,599). India 2022: ~75,000, 44% of 168,491 ([The Hindu](https://www.thehindu.com/business/uninsured-two-wheelers-are-a-major-safety-concern/article69072121.ece)); 84,599 in 2024 ([Times of India](https://timesofindia.indiatimes.com/india/over-1-1-lakh-2-wheeler-riders-and-pedestrians-killed-on-roads-in-2024/articleshow/130917119.cms)).
+* AIIMS-Delhi-led committee finding (about 30% of road-crash victims savable with immediate care, about 50,000 lives a year), as cited by the Road Transport Minister in 2026 ([report](https://newswav.com/article/delhi-timely-treatment-could-prevent-50k-road-deaths-says-nitin-gadkari-A2606_Y3Q8mf)). Older estimate: Law Commission of India, 201st Report (2006), at least 50%.
 * EU eCall mandatory for M1/N1 (cars, vans) ([Regulation 2017/79](https://eur-lex.europa.eu/legal-content/EN/TXT/PDF/?uri=CELEX:32017R0079)); Apple Crash Detection designed for passenger cars ([Apple Support](https://support.apple.com/en-sa/HT213225)).
