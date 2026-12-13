@@ -2,138 +2,138 @@
  "lines": [
   {
    "id": "n1",
-   "text": "Every year, over three hundred thousand riders of two and three-wheelers die on the road.",
+   "text": "Every year, over three hundred thousand people riding motorbikes and scooters die on the road.",
    "start": 2.2,
-   "end": 7.451
+   "end": 7.472
   },
   {
    "id": "n2",
    "text": "In India alone, more than eighty thousand, in twenty twenty-four.",
-   "start": 7.751,
-   "end": 11.385
+   "start": 7.772,
+   "end": 11.406
   },
   {
    "id": "n3",
    "text": "A modern car calls for help on its own. Most motorcycles? Nothing.",
-   "start": 12.185,
-   "end": 16.698
+   "start": 12.206,
+   "end": 16.719
   },
   {
    "id": "n4",
    "text": "And time matters. India's own road ministry says about fifty thousand road deaths a year could be avoided, with treatment in time.",
-   "start": 17.098,
-   "end": 25.163
+   "start": 17.119,
+   "end": 25.184
   },
   {
    "id": "n5",
    "text": "So I built RiderSOS. A crash-call unit for bikes, running on Q N X.",
-   "start": 26.063,
-   "end": 31.867
+   "start": 26.084,
+   "end": 31.888
   },
   {
    "id": "n6",
    "text": "It spots the crash, and gives you a few seconds to say you're okay. If you don't, it texts your people your location, and your blood group.",
-   "start": 32.167,
-   "end": 39.432
+   "start": 32.188,
+   "end": 39.453
   },
   {
    "id": "n7",
    "text": "Here's the unit, riding. Leans, turns. Nothing happens.",
-   "start": 40.332,
-   "end": 44.71
+   "start": 40.353,
+   "end": 44.731
   },
   {
    "id": "n8",
    "text": "Potholes, hard braking, a dropped phone. Still nothing.",
-   "start": 45.71,
-   "end": 49.425
+   "start": 45.731,
+   "end": 49.446
   },
   {
    "id": "n9",
    "text": "Now, a slide-out. The bike goes down, and the countdown starts.",
-   "start": 50.325,
-   "end": 54.759
+   "start": 50.346,
+   "end": 54.78
   },
   {
    "id": "n10",
-   "text": "Nobody taps, I'm okay. So the phone sends the alert.",
-   "start": 61.325,
-   "end": 64.38
+   "text": "Nobody cancels it, so the alert goes out.",
+   "start": 61.346,
+   "end": 63.75
   },
   {
    "id": "n11",
    "text": "Under the hood, four Q N X processes, each with its own priority. The detector gets a whole CPU core to itself.",
-   "start": 65.88,
-   "end": 73.616
+   "start": 65.25,
+   "end": 72.986
   },
   {
    "id": "n12",
    "text": "The trick is physics. In a lean, the force runs along the bike, so even fifty degrees reads as upright. A bike lying on the road doesn't.",
-   "start": 74.116,
-   "end": 83.066
+   "start": 73.486,
+   "end": 82.436
   },
   {
    "id": "n13",
    "text": "A crash needs a hard hit, and a bike that stays down. A pothole only has the hit.",
-   "start": 83.566,
-   "end": 88.88
+   "start": 82.936,
+   "end": 88.251
   },
   {
    "id": "n14",
    "text": "Now I kill the detector, mid-crash. The supervisor restarts it, it resumes from its checkpoint, and the alarm still goes out. Five tests, five for five.",
-   "start": 89.38,
-   "end": 99.578
+   "start": 88.751,
+   "end": 98.948
   },
   {
    "id": "n15",
    "text": "In simulation, sixteen hundred crashes caught, and zero false alarms in eighteen hundred normal rides. Simulated, not real crashes.",
-   "start": 100.078,
-   "end": 108.739
+   "start": 99.448,
+   "end": 108.11
   },
   {
    "id": "n16",
    "text": "It's a prototype. Next up, real rides, and a dedicated unit on the bike.",
-   "start": 109.239,
-   "end": 114.103
+   "start": 108.61,
+   "end": 113.473
   },
   {
    "id": "n17",
    "text": "RiderSOS. Help, when the rider can't call.",
-   "start": 114.803,
-   "end": 118.173
+   "start": 114.173,
+   "end": 117.544
   }
  ],
  "demo": {
   "seg1": {
-   "t0": 39.532,
+   "t0": 39.553,
    "f0": 40,
-   "t1": 46.01,
+   "t1": 46.031,
    "r": 14.0
   },
   "seg2": {
-   "t0": 49.325,
+   "t0": 49.346,
    "f0": 130,
-   "t1": 65.68,
+   "t1": 65.05,
    "r": 12.0
   }
  },
  "key": {
-  "crash": 52.242,
-  "countdown": 55.992,
-  "dispatch": 64.325,
-  "total": 122.173,
+  "crash": 52.263,
+  "countdown": 56.013,
+  "dispatch": 64.346,
+  "total": 121.544,
   "whoosh": [
-   25.56,
-   39.13,
-   46.01,
-   48.73,
-   65.68,
-   64.98,
-   73.42,
-   82.87,
-   88.68,
-   99.38,
-   108.54
+   25.58,
+   39.15,
+   46.03,
+   48.75,
+   65.05,
+   64.35,
+   72.79,
+   82.24,
+   88.05,
+   98.75,
+   107.91
   ]
  }
 }

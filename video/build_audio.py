@@ -18,7 +18,7 @@ INTRO, END_HOLD = 2.2, 4.0
 
 # (id, silence before the line in seconds, text as it is spoken)
 LINES = [
-    ("n1", 0, "Every year, over three hundred thousand riders of two and three-wheelers die on the road."),
+    ("n1", 0, "Every year, over three hundred thousand people riding motorbikes and scooters die on the road."),
     ("n2", 0.3, "In India alone, more than eighty thousand, in twenty twenty-four."),
     ("n3", 0.8, "A modern car calls for help on its own. Most motorcycles? Nothing."),
     ("n4", 0.4, "And time matters. India's own road ministry says about fifty thousand road deaths a year could be avoided, with treatment in time."),
@@ -27,7 +27,7 @@ LINES = [
     ("n7", 0.9, "Here's the unit, riding. Leans, turns. Nothing happens."),
     ("n8", 1.0, "Potholes, hard braking, a dropped phone. Still nothing."),
     ("n9", 0.9, "Now, a slide-out. The bike goes down, and the countdown starts."),
-    ("n10", None, "Nobody taps, I'm okay. So the phone sends the alert."),
+    ("n10", None, "Nobody cancels it, so the alert goes out."),
     ("n11", 1.5, "Under the hood, four Q N X processes, each with its own priority. The detector gets a whole CPU core to itself."),
     ("n12", 0.5, "The trick is physics. In a lean, the force runs along the bike, so even fifty degrees reads as upright. A bike lying on the road doesn't."),
     ("n13", 0.5, "A crash needs a hard hit, and a bike that stays down. A pothole only has the hit."),
