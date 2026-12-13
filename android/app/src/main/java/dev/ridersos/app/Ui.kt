@@ -13,22 +13,26 @@ import android.widget.TextView
 
 /**
  * Tiny view helpers so the screens can be built in code (no layout XML, no AndroidX).
- * Colours and type follow the unit console (moto-dash theme): near-black panels, orange accent,
- * condensed bold display type.
+ * Light, calm theme: soft grey canvas, white cards, one blue accent for actions, and red only
+ * for the emergency itself.
  */
 object Ui {
-    const val BG = 0xFF07080B.toInt()
-    const val CARD = 0xFF12151B.toInt()
-    const val CARD2 = 0xFF0C0E12.toInt()
-    const val LINE = 0xFF262A33.toInt()
-    const val TEXT = 0xFFF1F3F6.toInt()
-    const val DIM = 0xFF8F97A4.toInt()
-    const val ACCENT = 0xFFFF6A13.toInt()
-    const val RED = 0xFFE0261B.toInt()
-    const val GREEN = 0xFF1F9D6B.toInt()
-    const val GREEN_TEXT = 0xFF34D399.toInt()
-    const val AMBER = 0xFFFBBF24.toInt()
-    val DISPLAY: Typeface = Typeface.create("sans-serif-condensed", Typeface.BOLD)
+    const val BG = 0xFFF3F5F9.toInt()
+    const val CARD = 0xFFFFFFFF.toInt()
+    const val CARD2 = 0xFFF8FAFC.toInt()
+    const val LINE = 0xFFE2E8F0.toInt()
+    const val TEXT = 0xFF0F172A.toInt()
+    const val DIM = 0xFF64748B.toInt()
+    const val PRIMARY = 0xFF2563EB.toInt()
+    const val TONAL = 0xFFE8EEF8.toInt()          // quiet button fill
+    const val RED = 0xFFDC2626.toInt()
+    const val RED_SOFT = 0xFFFEE2E2.toInt()
+    const val GREEN = 0xFF16A34A.toInt()
+    const val GREEN_TEXT = 0xFF15803D.toInt()
+    const val GREEN_SOFT = 0xFFDCFCE7.toInt()
+    const val AMBER = 0xFFB45309.toInt()
+    val DISPLAY: Typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
+    val BOLD: Typeface = Typeface.create("sans-serif", Typeface.BOLD)
 
     fun dp(ctx: Context, v: Int) = (v * ctx.resources.displayMetrics.density).toInt()
 
@@ -43,33 +47,39 @@ object Ui {
             text = s
             textSize = sizeSp
             setTextColor(color)
-            if (bold) typeface = Typeface.DEFAULT_BOLD
+            if (bold) typeface = BOLD
         }
 
-    /** condensed bold, upper case: titles, numbers, buttons */
+    /** titles and numbers: medium weight, sentence case */
     fun display(ctx: Context, s: String, sizeSp: Float, color: Int = TEXT) = text(ctx, s, sizeSp, color).apply {
+        typeface = BOLD
+    }
+
+    /** small upper-case caption under a number or above a field */
+    fun caption(ctx: Context, s: String, color: Int = DIM) = text(ctx, s, 11f, color).apply {
         typeface = DISPLAY
         isAllCaps = true
-        letterSpacing = .04f
+        letterSpacing = .08f
     }
 
     fun card(ctx: Context, topDp: Int = 12): LinearLayout = LinearLayout(ctx).apply {
         orientation = LinearLayout.VERTICAL
-        background = bg(CARD, 16, ctx, LINE)
-        val p = dp(ctx, 16)
+        background = bg(CARD, 20, ctx, LINE)
+        elevation = dp(ctx, 2).toFloat()
+        val p = dp(ctx, 18)
         setPadding(p, p, p, p)
         layoutParams = LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(ctx, topDp) }
     }
 
-    fun button(ctx: Context, label: String, color: Int, onClick: (View) -> Unit) = Button(ctx).apply {
+    /** filled button; pass [textColor] for quiet (tonal) variants */
+    fun button(ctx: Context, label: String, color: Int, textColor: Int = 0xFFFFFFFF.toInt(), onClick: (View) -> Unit) = Button(ctx).apply {
         text = label
-        textSize = 18f
-        isAllCaps = true
-        letterSpacing = .04f
-        setTextColor(0xFFFFFFFF.toInt())
-        typeface = DISPLAY
-        background = bg(color, 14, ctx)
-        minHeight = dp(ctx, 58)
+        textSize = 17f
+        isAllCaps = false
+        setTextColor(textColor)
+        typeface = BOLD
+        background = bg(color, 16, ctx)
+        minHeight = dp(ctx, 56)
         stateListAnimator = null
         setOnClickListener(onClick)
         layoutParams = LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(ctx, 10) }
@@ -80,16 +90,16 @@ object Ui {
         setText(value)
         inputType = type
         setTextColor(TEXT)
-        setHintTextColor(DIM)
+        setHintTextColor(0xFF94A3B8.toInt())
         textSize = 15f
-        background = bg(CARD2, 10, ctx, LINE)
-        val p = dp(ctx, 12)
+        background = bg(CARD2, 12, ctx, LINE)
+        val p = dp(ctx, 14)
         setPadding(p, p, p, p)
         layoutParams = LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(ctx, 8) }
     }
 
-    fun label(ctx: Context, s: String) = text(ctx, s, 12f, DIM).apply {
-        layoutParams = LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(ctx, 10) }
+    fun label(ctx: Context, s: String) = text(ctx, s, 13f, DIM).apply {
+        layoutParams = LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(ctx, 14) }
     }
 
     /** small stat tile: big value, caption under it */
@@ -97,16 +107,25 @@ object Ui {
         val t = LinearLayout(ctx).apply {
             orientation = LinearLayout.VERTICAL
             gravity = Gravity.CENTER
-            background = bg(CARD, 14, ctx, LINE)
-            val p = dp(ctx, 10)
+            background = bg(CARD, 18, ctx, LINE)
+            elevation = dp(ctx, 2).toFloat()
+            val p = dp(ctx, 14)
             setPadding(p, p, p, p)
         }
-        val v = display(ctx, "-", 22f).apply { gravity = Gravity.CENTER }
+        val v = display(ctx, "-", 24f).apply { gravity = Gravity.CENTER }
         t.addView(v)
         return t to v
     }
 
     fun centered(v: TextView) = v.apply { gravity = Gravity.CENTER }
+
+    /** dark status / navigation bar icons on the light canvas */
+    @Suppress("DEPRECATION")
+    fun lightBars(a: android.app.Activity) {
+        var f = a.window.decorView.systemUiVisibility or View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR
+        if (android.os.Build.VERSION.SDK_INT >= 26) f = f or View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR
+        a.window.decorView.systemUiVisibility = f
+    }
 
     /** Android 15 draws apps edge to edge: keep content clear of the status and navigation bars. */
     fun insetSystemBars(v: View) {

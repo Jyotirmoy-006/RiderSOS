@@ -11,30 +11,31 @@ import android.view.View
 
 /**
  * Ride map, heading up: the GNSS track of this ride (metres from the first fix) drawn around
- * the rider's position, on a dark city-block backdrop, with the speed in the corner. No map
+ * the rider's position, on a light city-block backdrop, with the speed in the corner. No map
  * tiles: that would need a map provider key; the track and position are the rider's own.
  */
 class RideMapView(ctx: Context) : View(ctx) {
     private val d = ctx.resources.displayMetrics.density
-    private val bg = Paint().apply { color = 0xFF151922.toInt() }
-    private val block = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = 0xFF1E2430.toInt() }
-    private val park = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = 0xFF1C3328.toInt() }
+    private val bg = Paint().apply { color = 0xFFE6ECF4.toInt() }
+    private val block = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = 0xFFF9FBFD.toInt() }
+    private val park = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = 0xFFCFE8D5.toInt() }
     private val road = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-        color = 0xFF39404D.toInt(); style = Paint.Style.STROKE; strokeWidth = 9 * d; strokeCap = Paint.Cap.ROUND; strokeJoin = Paint.Join.ROUND
+        color = 0xFFFFFFFF.toInt(); style = Paint.Style.STROKE; strokeWidth = 11 * d; strokeCap = Paint.Cap.ROUND; strokeJoin = Paint.Join.ROUND
     }
     private val trail = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-        color = 0xFF3B82F6.toInt(); style = Paint.Style.STROKE; strokeWidth = 5 * d; strokeCap = Paint.Cap.ROUND; strokeJoin = Paint.Join.ROUND
+        color = Ui.PRIMARY; style = Paint.Style.STROKE; strokeWidth = 5 * d; strokeCap = Paint.Cap.ROUND; strokeJoin = Paint.Join.ROUND
     }
-    private val dot = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = 0xFF3B82F6.toInt() }
-    private val halo = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = 0x553B82F6 }
+    private val dot = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = Ui.PRIMARY }
+    private val halo = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = 0x332563EB }
     private val white = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = Color.WHITE }
-    private val ring = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = Ui.ACCENT; style = Paint.Style.STROKE; strokeWidth = 3 * d }
-    private val disc = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = 0xE60B0D11.toInt() }
-    private val big = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = Color.WHITE; textSize = 22 * d; typeface = Ui.DISPLAY; textAlign = Paint.Align.CENTER }
-    private val small = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = Ui.DIM; textSize = 9 * d; typeface = Ui.DISPLAY; textAlign = Paint.Align.CENTER }
-    private val note = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = Ui.DIM; textSize = 10 * d; textAlign = Paint.Align.RIGHT }
+    private val ring = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = Ui.PRIMARY; style = Paint.Style.STROKE; strokeWidth = 3 * d }
+    private val disc = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = 0xFFFFFFFF.toInt(); setShadowLayer(6 * d, 0f, 2 * d, 0x33000000) }
+    private val big = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = Ui.TEXT; textSize = 22 * d; typeface = Ui.BOLD; textAlign = Paint.Align.CENTER }
+    private val small = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = Ui.DIM; textSize = 9 * d; typeface = Ui.DISPLAY; letterSpacing = .06f; textAlign = Paint.Align.CENTER }
+    private val note = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = 0xFF64748B.toInt(); textSize = 10 * d; textAlign = Paint.Align.RIGHT }
     private val compass = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = Ui.RED }
     private val clip = Path()
+    init { setLayerType(LAYER_TYPE_SOFTWARE, null) }
 
     override fun onDraw(c: Canvas) {
         val w = width.toFloat(); val h = height.toFloat(); val r = 18 * d

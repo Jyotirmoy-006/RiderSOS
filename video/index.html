@@ -177,7 +177,7 @@ T2.logo = mk('div', 'abs', 'width:190px;height:190px;filter:drop-shadow(0 0 40px
 T2.title = mk('div', 'abs', 'white-space:nowrap', `<div class="xl" id="ttl" style="font-size:250px;letter-spacing:10px"></div>`);
 T2.sub = mk('div', 'abs', 'white-space:nowrap;text-align:center', `<div class="md" style="letter-spacing:9px;color:#334155">Two-wheeler crash-call unit</div><div style="margin-top:22px"><span class="tag cy" style="color:#0891b2;border-color:#16596a">Running on QNX OS 8.0</span></div>`);
 T2.sweep = mk('div', 'abs', 'width:520px;height:1080px;background:linear-gradient(100deg,rgba(255,255,255,0),rgba(255,255,255,.16),rgba(255,255,255,0));mix-blend-mode:screen;pointer-events:none');
-const STEPS = [['1', 'Detect', 'Physics-based crash detector', 'detect'], ['2', 'Countdown', 'The rider can cancel', 'count'], ['3', 'Alert', 'Location and medical details to contacts', 'alert']];
+const STEPS = [['1', 'Detect', 'Physics-based crash detector', 'detect'], ['2', 'Countdown', 'The rider can cancel', 'count'], ['3', 'Alert', 'Location and medical details', 'alert']];
 const stIcon = {
   detect: `<svg viewBox="0 0 200 120" width="200" height="120" fill="none" stroke="currentColor" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"><path d="M6 70 H50 L66 70 L80 14 L98 108 L114 40 L124 70 H194"/></svg>`,
   count: `<svg viewBox="0 0 200 120" width="200" height="120" fill="none" stroke="currentColor" stroke-width="6" stroke-linecap="round"><circle cx="100" cy="60" r="46"/><path d="M100 28 V62 L122 76"/></svg>`,
@@ -217,19 +217,19 @@ function sceneTitle(t) {
 
 // ------------------------------------------------------------------ scene 3: the demo (embedded live console on a virtual clock)
 const DM = {};
-DM.lap = mk('div', 'abs', 'width:1498px;height:843px;border-radius:18px;background:#000;box-shadow:0 40px 110px rgba(0,0,0,.7),0 0 0 2px #2a2f39,0 0 0 14px #0c0d10,0 0 0 15px #2f343e;overflow:hidden');
-DM.frame = mk('iframe', '', 'width:1920px;height:1080px;transform-origin:0 0;transform:scale(.78)', '', DM.lap);
+DM.lap = mk('div', 'abs', 'width:1440px;height:810px;border-radius:18px;background:#000;box-shadow:0 40px 110px rgba(0,0,0,.7),0 0 0 2px #2a2f39,0 0 0 14px #0c0d10,0 0 0 15px #2f343e;overflow:hidden');
+DM.frame = mk('iframe', '', 'width:1920px;height:1080px;transform-origin:0 0;transform:scale(.75)', '', DM.lap);
 DM.frame.src = '/site/index.html?clean';
 DM.tag = mk('div', 'abs', 'white-space:nowrap', `<span class="tag" style="color:#92400e;border-color:#f59e0b">Replay of a session recorded from the QNX unit</span>`);
 DM.hud = mk('div', 'abs', 'width:330px');
 const tile = (id, label, color) => mk('div', 'card', 'width:330px;height:150px;margin-bottom:18px;text-align:center', `<div class="sm" style="margin-top:14px">${label}</div><div class="lg ${color || ''}" id="${id}" style="font-size:88px;margin-top:2px">-</div>`, DM.hud);
 DM.tState = mk('div', 'card', 'width:330px;height:150px;margin-bottom:18px;text-align:center', `<div class="sm" style="margin-top:12px">Unit state</div><div class="lg gr" id="dState" style="font-size:50px;margin-top:6px;line-height:.95">PROTECTED</div>`, DM.hud);
 DM.tA = tile('dA', 'Lean (turn physics)'); DM.tB = tile('dB', 'Speed');
-DM.tilt = tile('dTilt', 'Tilt vs riding reference');
+DM.tilt = tile('dTilt', 'Tilt angle');
 DM.ring = mk('div', 'abs', 'width:330px;height:330px');
 DM.ring.innerHTML = `<svg width="330" height="330" viewBox="0 0 330 330"><circle cx="165" cy="165" r="140" fill="rgba(60,5,5,.85)" stroke="#3a1a1a" stroke-width="14"/><circle id="rArc" cx="165" cy="165" r="140" fill="none" stroke="#fff" stroke-width="14" stroke-linecap="round" transform="rotate(-90 165 165)" stroke-dasharray="0 2000"/></svg><div class="xl" id="rNum" style="color:#fff;position:absolute;left:0;top:70px;width:330px;text-align:center;font-size:190px">10</div><div class="sm" style="position:absolute;left:0;top:252px;width:330px;text-align:center;color:#ffd5cf;font-size:21px;letter-spacing:2px">seconds to cancel</div>`;
-DM.pip = mk('div', 'abs', 'width:220px;height:440px;border-radius:30px;overflow:hidden;box-shadow:0 30px 80px rgba(0,0,0,.7),0 0 0 6px #15171c,0 0 0 7px #3a3f4a;background:#000', `<img src="/video/assets/phone_alarm.png" style="width:220px;height:489px;display:block;margin-top:-20px">`);
-DM.pipTag = mk('div', 'abs', 'white-space:nowrap', `<span class="tag" style="font-size:20px">Android app · emulator</span>`);
+DM.pip = mk('div', 'abs', 'width:220px;height:440px;border-radius:30px;overflow:hidden;box-shadow:0 24px 60px rgba(15,23,42,.28),0 0 0 6px #15171c,0 0 0 7px #3a3f4a;background:linear-gradient(180deg,#fff1f2,#fff);text-align:center;color:#0f172a;font-family:Roboto,"Segoe UI",system-ui,sans-serif;text-transform:none', `<div style="margin:44px auto 0;width:max-content;font:600 8px Roboto,system-ui;letter-spacing:1.4px;color:#dc2626;background:#fee2e2;padding:3px 9px;border-radius:9px">EMERGENCY</div><div id="pTitle" style="font:700 17px Roboto,system-ui;margin-top:8px">Crash detected</div><div id="pRing" style="margin:14px auto 0;width:112px;height:112px;border-radius:50%;display:grid;place-items:center;background:conic-gradient(#dc2626 100%,#fee2e2 0)"><div id="pNum" style="width:96px;height:96px;border-radius:50%;background:#fff;display:grid;place-items:center;font:700 46px Roboto,system-ui">10</div></div><div id="pMsg" style="font:11px/1.35 Roboto,system-ui;color:#64748b;margin:12px 14px 0">Calling for help when this reaches 0. Tap I'm OK if you are fine.</div><div style="position:absolute;left:14px;right:14px;bottom:62px;height:56px;border-radius:14px;background:#16a34a;color:#fff;font:700 19px/56px Roboto,system-ui">I'm OK</div><div id="pHelp" style="position:absolute;left:14px;right:14px;bottom:20px;height:32px;border-radius:10px;border:1px solid #fca5a5;background:#fff;color:#dc2626;font:700 11px/30px Roboto,system-ui">Send help now</div>`);
+DM.pipTag = mk('div', 'abs', 'white-space:nowrap', `<span class="tag" style="font-size:20px">RiderSOS phone app</span>`);
 DM.sms = mk('div', 'card', 'position:absolute;left:0;top:0;width:330px;padding:20px 22px;box-sizing:border-box', `<div class="sm" style="color:#059669">Message for the contacts</div><div class="mono" id="smsT" style="font-size:19px;margin-top:10px;color:#064e3b;line-height:1.38"></div><div style="margin-top:14px"><span class="tag am" style="font-size:20px;color:#d97706;border-color:#f59e0b">Queued · waiting for the phone's report</span></div>`);
 DM.sms.style.position = 'absolute'; stage.appendChild(DM.sms);
 DM.impact = mk('div', 'abs', 'white-space:nowrap;text-align:center', `<div class="lg rd" style="font-size:150px;text-shadow:0 0 60px rgba(239,59,45,.7)">IMPACT</div><div class="md" id="impG" style="margin-top:4px;color:#fff">6.3 g</div>`);
@@ -278,7 +278,7 @@ function sceneDemo(t) {
   if (!showLap) DM.tag.style.opacity = 0;
   // right-hand column
   const hudOn = showLap;
-  const hudIn = inSeg1 ? item(DM.hud, t, a + .5, b1 + .1, { x: 1590, y: 126, tl: true, dx: 40, blur: 10 }) : item(DM.hud, t, a2 + .5, b2 + .3, { x: 1590, y: 126, tl: true, dx: 40, blur: 10 });
+  const hudIn = inSeg1 ? item(DM.hud, t, a + .5, b1 + .1, { x: 1536, y: 126, tl: true, dx: 40, blur: 10 }) : item(DM.hud, t, a2 + .5, b2 + .3, { x: 1536, y: 126, tl: true, dx: 40, blur: 10 });
   if (!hudOn) DM.hud.style.opacity = 0;
   if (f) {
     const d = f.det, s = f.sos;
@@ -294,7 +294,7 @@ function sceneDemo(t) {
   if (inSeg2 && f) document.getElementById('dA').textContent = f.det.peak.toFixed(1) + ' g';
   // countdown ring
   const cdOn = f && f.sos.st === 2 && inSeg2;
-  const rg = item(DM.ring, t, K.countdown - .15, K.dispatch, { x: 1590, y: 292, tl: true, fi: .5, fo: .35, blur: 8, s0: .85 });
+  const rg = item(DM.ring, t, K.countdown - .15, K.dispatch, { x: 1536, y: 292, tl: true, fi: .5, fo: .35, blur: 8, s0: .85 });
   if (!(t > K.countdown - .2 && t < K.dispatch)) DM.ring.style.opacity = 0;
   if (cdOn) {
     document.getElementById('rNum').textContent = Math.max(0, Math.ceil(f.sos.rem));
@@ -303,13 +303,22 @@ function sceneDemo(t) {
     DM.ring.style.transform += ` scale(${hb})`;
   }
   // phone picture-in-picture while the countdown runs
-  item(DM.pip, t, K.countdown + .1, K.dispatch + 1.6, { x: 1645, y: 636, tl: true, dy: 80, blur: 6, s0: .9, fo: .5 });
+  item(DM.pip, t, K.countdown + .1, K.dispatch + 1.6, { x: 1591, y: 636, tl: true, dy: 80, blur: 6, s0: .9, fo: .5 });
   if (!(t > K.countdown && t < K.dispatch + 1.7)) DM.pip.style.opacity = 0;
   item(DM.pipTag, t, K.countdown + .5, K.dispatch + 1.6, { x: 1290, y: 1010, tl: true, blur: 3, s0: 1 });
   if (!(t > K.countdown && t < K.dispatch + 1.7)) DM.pipTag.style.opacity = 0;
   // message for the contacts appears when the countdown ends
-  const sm_ = item(DM.sms, t, K.dispatch + .1, b2 + .3, { x: 1590, y: 292, tl: true, dy: 40, blur: 8 });
+  const sm_ = item(DM.sms, t, K.dispatch + .1, b2 + .3, { x: 1536, y: 292, tl: true, dy: 40, blur: 8 });
   if (!(t > K.dispatch && t < b2 + .3)) DM.sms.style.opacity = 0;
+  if (f && (f.sos.st === 2 || f.sos.st === 3)) {
+    const c3 = f.sos.st === 3, frac3 = clamp(f.sos.rem / (f.sos.cd || 10));
+    document.getElementById('pNum').textContent = c3 ? 'SOS' : Math.max(0, Math.ceil(f.sos.rem));
+    document.getElementById('pNum').style.color = c3 ? '#dc2626' : '#0f172a'; document.getElementById('pNum').style.fontSize = c3 ? '30px' : '46px';
+    document.getElementById('pRing').style.background = `conic-gradient(#dc2626 ${c3 ? 0 : (frac3 * 100).toFixed(1)}%,#fee2e2 0)`;
+    document.getElementById('pTitle').textContent = c3 ? 'Help is being called' : 'Crash detected';
+    document.getElementById('pMsg').textContent = c3 ? 'Your location and medical notes were sent to your emergency contacts.' : "Calling for help when this reaches 0. Tap I'm OK if you are fine.";
+    document.getElementById('pHelp').style.visibility = c3 ? 'hidden' : 'visible';
+  }
   if (f && f.sos.otext) document.getElementById('smsT').textContent = f.sos.otext.replace(/https?:\/\/\S+/, '[map link]').slice(0, 230);
   // impact slam
   const im = item(DM.impact, t, K.crash - .05, K.crash + 1.6, { x: 760, y: 330, s0: 1.7, blur: 18, fi: .22, fo: .9 });
@@ -501,10 +510,10 @@ function sceneRes(t) {
 // ------------------------------------------------------------------ scene 8: results (simulated)
 const RS_ = {};
 RS_.root = mk('div', 'abs', 'width:1920px;height:1080px');
-const big = (x, id, label, col) => mk('div', 'card', `position:absolute;left:${x}px;top:250px;width:760px;height:430px;text-align:center;border-color:${col}55`, `<div class="xl" id="${id}" style="font-size:150px;margin-top:70px;color:${col}">0</div><div class="md" style="margin-top:18px;color:#334155">${label}</div>`, RS_.root);
+const big = (x, id, label, col) => mk('div', 'card', `position:absolute;left:${x}px;top:250px;width:760px;height:430px;text-align:center;border-color:${col}55`, `<div class="xl" id="${id}" style="font-size:124px;margin-top:84px;color:${col};white-space:nowrap">0</div><div class="md" style="margin-top:18px;color:#334155">${label}</div>`, RS_.root);
 RS_.a = big(150, 'rA', 'simulated crashes detected', '#059669'); RS_.b = big(1010, 'rB', 'false alarms in normal rides', '#059669');
 RS_.sub = mk('div', 'mono', 'position:absolute;left:0;width:1920px;text-align:center;top:735px;font-size:26px', 'Crash Lab · 4,000 randomised runs · the same detector code as the unit', RS_.root);
-RS_.stamp = mk('div', 'lg', 'position:absolute;left:0;width:1920px;text-align:center;top:810px;color:#d97706;border:5px solid #d97706;display:inline-block;width:auto;padding:6px 40px;font-size:72px', 'Simulated · not real crashes', RS_.root);
+RS_.stamp = mk('div', 'lg', 'position:absolute;left:0;width:1920px;text-align:center;top:810px;color:#d97706;border:5px solid #d97706;display:inline-block;width:auto;padding:6px 40px;font-size:64px;white-space:nowrap', 'Simulated · not real crashes', RS_.root);
 function sceneRes2(t) {
   const a = S('n15') - .8, b = S('n16') - .5, u = t - S('n15');
   item(RS_.root, t, a, b, { x: 0, y: 0, tl: true, s0: 1, blur: 0, fi: .5, fo: .5 });
@@ -524,7 +533,7 @@ CL.b = col2(1010, 'Next', '#059669', ['Real rides to measure false alarms', 'A d
 CL.logo = mk('div', 'abs', 'width:150px;height:150px;filter:drop-shadow(0 0 40px rgba(239,59,45,.6))', SHIELD);
 CL.name = mk('div', 'abs', 'white-space:nowrap', `<div class="xl" style="font-size:190px;letter-spacing:8px">RIDER<span class="or">SOS</span></div>`);
 CL.tag = mk('div', 'abs', 'white-space:nowrap;text-align:center', `<div class="md" style="font-size:62px;letter-spacing:6px;color:#0f172a">Help, when the rider can't call.</div>`);
-CL.url = mk('div', 'abs', 'width:1560px;text-align:center;white-space:normal', `<div class="mono" style="font-size:30px;color:#334155">github.com/Jyotirmoy-006/RiderSOS &nbsp;·&nbsp; ridersos.vercel.app</div><div class="mono" style="font-size:19px;margin-top:20px;color:#94a3b8">3D models: vinish.dev (CC BY 4.0) · Sky and textures: Poly Haven (CC0) · three.js (MIT) · Narration: synthesized voice · The website demo is a replay of a session recorded from the QNX unit</div>`);
+CL.url = mk('div', 'abs', 'width:1560px;text-align:center;white-space:normal', `<div class="mono" style="font-size:30px;color:#334155">github.com/Jyotirmoy-006/RiderSOS &nbsp;·&nbsp; ridersos.vercel.app</div><div class="mono" style="font-size:19px;margin-top:20px;color:#94a3b8">3D models: vinish.dev (CC BY 4.0) · Sky and textures: Poly Haven (CC0) · three.js (MIT) · Narration: synthesized voice · Phone screens redrawn from the app · The website demo is a replay of a session recorded from the QNX unit</div>`);
 function sceneClose(t) {
   const a = S('n16') - .8, mid = S('n17') - .9;
   item(CL.a, t, a, mid, { x: 150, y: 260, tl: true, blur: 10, dx: -40, fo: .6 }); item(CL.b, t, a + .5, mid, { x: 1010, y: 260, tl: true, blur: 10, dx: 40, fo: .6 });

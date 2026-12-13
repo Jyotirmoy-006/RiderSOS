@@ -65,22 +65,22 @@ object UnitState {
     const val NOTICE = 5
 
     fun name(s: Int) = when (s) {
-        ARMED -> "ARMED"
-        OBSERVING -> "CHECKING"
-        COUNTDOWN -> "CRASH DETECTED"
-        DISPATCHED -> "HELP CALLED"
-        RESOLVED -> "RESOLVED"
-        NOTICE -> "BIKE DOWN (PARKED)"
-        else -> "NOT CONNECTED"
+        ARMED -> "Protected"
+        OBSERVING -> "Checking"
+        COUNTDOWN -> "Crash detected"
+        DISPATCHED -> "Help called"
+        RESOLVED -> "Resolved"
+        NOTICE -> "Bike down (parked)"
+        else -> "Not connected"
     }
 
     fun color(s: Int) = when (s) {
-        ARMED -> 0xFF2EC27E.toInt()
-        OBSERVING -> 0xFFF5C211.toInt()
-        COUNTDOWN, DISPATCHED -> 0xFFE5383B.toInt()
-        RESOLVED -> 0xFF62A0EA.toInt()
-        NOTICE -> 0xFFFF8C1A.toInt()
-        else -> 0xFF8A8F98.toInt()
+        ARMED -> 0xFF15803D.toInt()
+        OBSERVING -> 0xFFB45309.toInt()
+        COUNTDOWN, DISPATCHED -> 0xFFDC2626.toInt()
+        RESOLVED -> 0xFF2563EB.toInt()
+        NOTICE -> 0xFFC2410C.toInt()
+        else -> 0xFF64748B.toInt()
     }
 
     val detNames = arrayOf("calibrating", "riding", "checking", "down")

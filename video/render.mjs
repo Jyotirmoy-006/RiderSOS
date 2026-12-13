@@ -49,6 +49,20 @@ console.log('warm', await ev('window.__warmInfo()'));
 const frame = k => ev(`window.__frame(${(k / FPS).toFixed(5)})`);
 const shot = (fmt, q) => send('Page.captureScreenshot', { format: fmt, quality: q, optimizeForSpeed: true, fromSurface: true });
 
+if (arg('check', '')) {
+  const CHK = `(() => { const out = [], vis = e => { for (let n = e; n && n.id !== 'stage'; n = n.parentElement) { const cs = getComputedStyle(n); if (cs.visibility === 'hidden' || cs.display === 'none' || parseFloat(cs.opacity) < .5) return false; } return true; };
+    document.querySelectorAll('#stage *').forEach(e => {
+      if (e.childElementCount || !(e.textContent || '').trim() || e.closest('iframe') || e.tagName === 'SCRIPT' || e.tagName === 'STYLE') return;
+      if (!vis(e)) return; const r = e.getBoundingClientRect(); if (r.width < 2) return;
+      const txt = e.textContent.trim().slice(0, 40);
+      if (r.right > 1925 || r.left < -5 || r.bottom > 1085 || r.top < -5) out.push('OFFSCREEN ' + txt);
+      const c = e.closest('.card'); if (c) { const q = c.getBoundingClientRect(); if (r.right > q.right + 3 || r.left < q.left - 3 || r.bottom > q.bottom + 3 || r.top < q.top - 3) out.push('OUTSIDE-CARD ' + txt); }
+    }); return out.join(' | '); })()`;
+  const times = arg('check', '').split(',').map(Number);
+  let last = 0;
+  for (const s of times) { const k1 = Math.round(s * FPS); for (let k = Math.max(last, k1 - 3); k <= k1; k++) await frame(k); last = k1 + 1; const r = await ev(CHK); if (r) console.log(s + ': ' + r); }
+  console.log('check done'); ws.close(); proc.kill(); process.exit(0);
+}
 if (STILLS) {
   mkdirSync(OUT, { recursive: true });
   for (const s of STILLS.split(',').map(Number)) {
