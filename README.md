@@ -13,7 +13,7 @@ RiderSOS is the crash-call unit those bikes are missing. It detects a two-wheele
 | Time | What | What you need |
 |---|---|---|
 | **30 s** | Open https://ridersos.vercel.app. A real slide-out recorded from the QNX unit replays: the bike goes down, the unit counts down 10 s, then the message is queued. Click the **Real-time proof**, **Incidents & black box** and **Crash Lab** tabs for the measured numbers. | A browser. Nothing to install. |
-| **3 min** | Demo video (linked on the Devpost page): the same unit running live, a phone connected, the alarm on the phone, and recovery after `kill -9`. | A browser. |
+| **3 min** | [Demo video (2 min)](https://youtu.be/UxKiLTWbPMo): the same unit running live, a phone connected, the alarm on the phone, and recovery after `kill -9`. | A browser. |
 | **20-60 min** | Run the unit yourself: `bash host/wsl/quickstart.sh` (builds, boots the QNX 8.0 image, deploys, prints the address). Then open http://localhost:8090 and press **Slide-out crash**. | QNX SDP 8.0 with a licence, WSL2 or Ubuntu, QEMU with KVM. |
 
 The Android app is **optional** for judging: the console shows the phone screen next to the ride, driven by the same unit. To try the app anyway, [download the APK](https://github.com/Jyotirmoy-006/RiderSOS/raw/main/apk/RiderSOS-debug.apk) (debug-signed, not yet tested on a physical phone).
