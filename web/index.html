@@ -19,6 +19,8 @@
   --hazard:repeating-linear-gradient(-45deg,var(--amber) 0 14px,#111 14px 28px);
   --cut:polygon(0 0,calc(100% - 14px) 0,100% 14px,100% 100%,14px 100%,0 calc(100% - 14px));
 }
+.clean header,.clean nav,.clean #demo-banner{display:none !important}
+.clean main{padding-top:14px}
 *{box-sizing:border-box}
 html,body{margin:0;color:var(--text);font:14px/1.45 "Segoe UI Variable","Segoe UI",system-ui,sans-serif}
 body{background:radial-gradient(1100px 520px at 75% -8%,rgba(255,106,19,.10),transparent 60%),radial-gradient(900px 500px at -10% 105%,rgba(34,211,238,.06),transparent 55%),var(--carbon);background-color:#0f1013;background-size:auto,auto,20px 20px,20px 20px,20px 20px,20px 20px,20px 20px,20px 20px;min-height:100vh}
@@ -417,6 +419,7 @@ select{background:#1a1d24;color:var(--text);border:1px solid var(--line2);paddin
 const $ = id => document.getElementById(id);
 // Demo mode (public site): replays a session recorded from the real QNX unit; controls are disabled.
 const DEMO = !!window.RIDERSOS_DEMO || new URLSearchParams(location.search).has('demo');
+if (new URLSearchParams(location.search).has('clean')) document.documentElement.classList.add('clean');   // ?clean hides the header, tabs and banner (film capture)
 const API_INC = DEMO ? 'demo/' : '/api/incident/';
 const ST = ['ARMED','CHECKING','CRASH DETECTED','HELP DISPATCHED','RESOLVED','BIKE DOWN (PARKED)','OFFLINE'];
 const STC = ['armed','obs','cd','disp','res','notice','off'];
@@ -461,6 +464,7 @@ async function demoPlay() {
   const txt = await (await fetch('demo/frames.jsonl')).text();
   const frames = txt.split('\n').map(l => { try { return l.trim() ? JSON.parse(l) : null; } catch (e) { return null; } }).filter(Boolean);
   let i = 0;
+  window.__seek = n => { i = Math.max(0, Math.min(frames.length - 1, n | 0)); };   // used by the demo film to cut inside the replay
   setInterval(() => {
     if (i >= frames.length) { i = 0; series = []; $('ev').innerHTML = ''; incKey = ''; track = []; }
     F = frames[i++]; last = Date.now(); onFrame(F);

@@ -1,0 +1,137 @@
+{
+ "lines": [
+  {
+   "id": "n1",
+   "text": "Every year, more than three hundred thousand people riding two-wheelers die on the world's roads.",
+   "start": 3.2,
+   "end": 9.042
+  },
+  {
+   "id": "n2",
+   "text": "In India alone, about seventy-five thousand, in twenty twenty-two.",
+   "start": 9.592,
+   "end": 14.204
+  },
+  {
+   "id": "n3",
+   "text": "A car can call for help by itself. Most motorcycles can't.",
+   "start": 16.404,
+   "end": 20.763
+  },
+  {
+   "id": "n4",
+   "text": "India's Law Commission says at least half of road deaths could be avoided, with care in the first hour.",
+   "start": 21.463,
+   "end": 27.307
+  },
+  {
+   "id": "n5",
+   "text": "This is Rider S O S. A crash-call unit for two-wheelers, running on Q N X.",
+   "start": 30.507,
+   "end": 37.503
+  },
+  {
+   "id": "n6",
+   "text": "It detects the crash, gives the rider a few seconds to cancel, and then sends their location and medical details to their contacts.",
+   "start": 38.003,
+   "end": 46.061
+  },
+  {
+   "id": "n7",
+   "text": "Here it is, running on the Q N X unit. Through the turns, the unit stays calm.",
+   "start": 48.661,
+   "end": 54.657
+  },
+  {
+   "id": "n8",
+   "text": "Potholes. Hard braking. A dropped phone. Nothing.",
+   "start": 59.057,
+   "end": 63.796
+  },
+  {
+   "id": "n9",
+   "text": "Now, a slide-out. The bike goes down, and the countdown starts.",
+   "start": 66.796,
+   "end": 71.401
+  },
+  {
+   "id": "n10",
+   "text": "No answer, so the unit asks the rider's phone to send the message.",
+   "start": 80.196,
+   "end": 84.528
+  },
+  {
+   "id": "n11",
+   "text": "Under the hood, four Q N X processes, each with its own priority. The detector gets a CPU core to itself.",
+   "start": 88.128,
+   "end": 95.805
+  },
+  {
+   "id": "n12",
+   "text": "It uses physics. In a turn, the force stays along the bike's own axis, so even a deep lean reads as upright. A bike on the road reads ninety degrees.",
+   "start": 99.605,
+   "end": 110.908
+  },
+  {
+   "id": "n13",
+   "text": "A crash needs a trigger, and an outcome. A pothole never gives you both.",
+   "start": 113.508,
+   "end": 119.238
+  },
+  {
+   "id": "n14",
+   "text": "Kill the detector in the middle of a crash, and the new one resumes from a checkpoint, and still raises the alarm. Five tests, five out of five.",
+   "start": 122.238,
+   "end": 131.471
+  },
+  {
+   "id": "n15",
+   "text": "In simulation, sixteen hundred of sixteen hundred crashes were caught, with no false alarms in eighteen hundred normal rides. Simulated, not real crashes.",
+   "start": 134.471,
+   "end": 145.362
+  },
+  {
+   "id": "n16",
+   "text": "It's a prototype. Next come real rides, and a dedicated unit on the bike.",
+   "start": 148.162,
+   "end": 153.009
+  },
+  {
+   "id": "n17",
+   "text": "Rider S O S. Help, when the rider can't call.",
+   "start": 155.409,
+   "end": 159.616
+  }
+ ],
+ "demo": {
+  "seg1": {
+   "t0": 47.861,
+   "f0": 40,
+   "t1": 58.561
+  },
+  "seg2": {
+   "t0": 65.796,
+   "f0": 130,
+   "t1": 87.728
+  }
+ },
+ "key": {
+  "crash": 69.296,
+  "countdown": 73.796,
+  "dispatch": 83.796,
+  "total": 164.616,
+  "whoosh": [
+   30.01,
+   47.46,
+   58.56,
+   65.2,
+   87.73,
+   87.23,
+   98.91,
+   112.81,
+   121.54,
+   133.77,
+   147.46
+  ]
+ }
+}

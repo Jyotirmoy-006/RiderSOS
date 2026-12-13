@@ -9,3 +9,5 @@ android/app/build/
 android/local.properties
 .kotlin/
 *.rsl
+
+video/build/
