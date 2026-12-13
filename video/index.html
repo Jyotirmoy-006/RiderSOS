@@ -58,8 +58,8 @@ function item(el, t, a, b, o = {}) {
 const svgNS = 'http://www.w3.org/2000/svg';
 const sv = (tag, attrs, parent) => { const e = document.createElementNS(svgNS, tag); for (const k in attrs) e.setAttribute(k, attrs[k]); if (parent) parent.appendChild(e); return e; };
 const SHIELD = `<svg viewBox="0 0 64 64" width="100%" height="100%"><defs><linearGradient id="sg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ff4a3a"/><stop offset="1" stop-color="#b0140c"/></linearGradient></defs><path d="M32 3 L57 12 V32 C57 47 46 57 32 61 C18 57 7 47 7 32 V12 Z" fill="url(#sg)"/><path d="M28 17h8v11h11v8H36v11h-8V36H17v-8h11z" fill="#fff"/></svg>`;
-const CAR = `<svg viewBox="0 0 220 100" width="100%" height="100%" fill="none" stroke="currentColor" stroke-width="4.5" stroke-linejoin="round" stroke-linecap="round"><path d="M14 72 L26 46 Q32 32 50 32 H134 Q152 32 164 48 L192 56 Q208 60 208 74 V80 H14 Z"/><path d="M56 34 L68 52 H130 L120 34"/><circle cx="64" cy="82" r="15" fill="#0b0d11"/><circle cx="162" cy="82" r="15" fill="#0b0d11"/></svg>`;
-const BIKE = `<svg viewBox="0 0 220 100" width="100%" height="100%" fill="none" stroke="currentColor" stroke-width="4.5" stroke-linejoin="round" stroke-linecap="round"><circle cx="46" cy="72" r="22"/><circle cx="176" cy="72" r="22"/><path d="M46 72 L88 40 H136 L176 72 M88 40 L110 72 H46 M136 40 L126 22 H148 M96 38 L100 28 H122"/></svg>`;
+const CAR = `<svg viewBox="0 0 240 110" width="100%" height="100%"><defs><linearGradient id="cg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="currentColor" stop-opacity=".95"/><stop offset="1" stop-color="currentColor" stop-opacity=".55"/></linearGradient></defs><path d="M10 78 L16 58 Q20 48 34 46 L62 42 Q84 16 118 16 H148 Q170 18 186 42 L214 50 Q232 54 232 70 V82 H10Z" fill="url(#cg)"/><path d="M76 44 Q92 26 118 26 H132 V44Z M142 26 H150 Q166 28 176 44 H142Z" fill="#0b0d11" opacity=".85"/><circle cx="64" cy="84" r="19" fill="#0b0d11" stroke="currentColor" stroke-width="4"/><circle cx="64" cy="84" r="7" fill="currentColor"/><circle cx="186" cy="84" r="19" fill="#0b0d11" stroke="currentColor" stroke-width="4"/><circle cx="186" cy="84" r="7" fill="currentColor"/><rect x="214" y="58" width="16" height="7" rx="3" fill="#fff" opacity=".9"/></svg>`;
+const BIKE = `<svg viewBox="0 0 240 110" width="100%" height="100%"><defs><linearGradient id="bg2" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="currentColor" stop-opacity=".95"/><stop offset="1" stop-color="currentColor" stop-opacity=".5"/></linearGradient></defs><circle cx="52" cy="76" r="26" fill="#0b0d11" stroke="currentColor" stroke-width="5"/><circle cx="52" cy="76" r="8" fill="currentColor"/><circle cx="192" cy="76" r="26" fill="#0b0d11" stroke="currentColor" stroke-width="5"/><circle cx="192" cy="76" r="8" fill="currentColor"/><path d="M52 76 L96 52 H122 L118 76 Z" fill="url(#bg2)"/><path d="M88 52 Q96 30 128 32 L150 36 Q158 40 150 50 L120 54Z" fill="url(#bg2)"/><path d="M84 46 Q60 44 40 50 L56 56 L90 54Z" fill="url(#bg2)"/><path d="M150 38 L186 62 L192 76" stroke="currentColor" stroke-width="6" fill="none" stroke-linecap="round"/><path d="M146 36 L158 20 H176" stroke="currentColor" stroke-width="5" fill="none" stroke-linecap="round"/><circle cx="178" cy="40" r="6" fill="#fff"/><path d="M96 76 H128 L140 66" stroke="currentColor" stroke-width="5" fill="none" stroke-linecap="round" opacity=".8"/></svg>`;
 
 // ------------------------------------------------------------------ mood and background
 const MOODS = [[0, [40, 62, 120]], [S('n5') - .6, [255, 106, 19]], [S('n7'), [255, 106, 19]], [K.crash, [239, 59, 45]], [K.dispatch - .5, [239, 59, 45]],
@@ -201,7 +201,7 @@ function sceneTitle(t) {
   T2.sweep.style.opacity = sm(seg(u, .3, .8)) * (1 - sm(seg(u, 1.3, 2.0)));
   T2.sweep.style.transform = `translateX(${lerp(-700, 2200, seg(u, .3, 2.0))}px) skewX(-14deg)`;
   // three steps in step with the sentence
-  const s0 = S('n6'), cues = [s0 + .2, s0 + 2.4, s0 + 5.5];
+  const s0 = S('n6'), d6 = E('n6') - S('n6'), cues = [s0 + .1, s0 + .30 * d6, s0 + .62 * d6];
   T2.steps.forEach((c, i) => {
     const e = item(c, t, cues[i] - .25, b, { x: 330 + i * 630, y: 760, blur: 10, dy: 50 });
     const on = sm(seg(t, cues[i], cues[i] + .5));
@@ -251,8 +251,8 @@ function spark(i, kind, k) {
 }
 let lastIdx = 0;
 function demoIndex(t) {
-  if (t >= D.seg1.t0 && t <= D.seg1.t1) return D.seg1.f0 + (t - D.seg1.t0) * 10;
-  if (t >= D.seg2.t0 && t <= D.seg2.t1) return D.seg2.f0 + (t - D.seg2.t0) * 10;
+  if (t >= D.seg1.t0 && t <= D.seg1.t1) return D.seg1.f0 + (t - D.seg1.t0) * D.seg1.r;
+  if (t >= D.seg2.t0 && t <= D.seg2.t1) return D.seg2.f0 + (t - D.seg2.t0) * D.seg2.r;
   return null;
 }
 const ST_NAME = ['PROTECTED', 'CHECKING', 'CRASH DETECTED', 'HELP REQUESTED', 'RESOLVED', 'BIKE DOWN', 'OFFLINE'];
@@ -311,10 +311,10 @@ function sceneDemo(t) {
   const im = item(DM.impact, t, K.crash - .05, K.crash + 1.6, { x: 760, y: 330, s0: 1.7, blur: 18, fi: .22, fo: .9 });
   if (f) document.getElementById('impG').textContent = f.det.peak.toFixed(1) + ' g · TILT ' + f.det.tilt.toFixed(0) + '°';
   // chips card (hard braking, potholes, dropped phone: nothing happens)
-  const cA = D.seg1.t1 - .1, cB = S('n9') - 1.3;
+  const cA = D.seg1.t1 - .7, cB = S('n9') - .5;
   item(DM.chips, t, cA, cB, { x: 210, y: 150, tl: true, s0: .96, blur: 12, fo: .5 });
-  DM.chipEls.forEach((c, i) => { const st = cA + .3 + i * .75; item(c, t, st, cB, { x: (i % 3) * 500, y: Math.floor(i / 3) * 290, tl: true, s0: .9, dy: 30, blur: 8, fi: .5, fo: .1 }); c.style.transform = `translate(${(i % 3) * 500}px,${Math.floor(i / 3) * 290}px) scale(${.92 + .08 * eo(seg(t, st, st + .5))})`; spark(i, CHIPS[i][1], seg(t, st + .15, st + .95)); document.getElementById('ct' + i).style.opacity = sm(seg(t, st + .9, st + 1.2)); });
-  const sumT = cA + .3 + 5 * .75; DM.chipSum.style.opacity = sm(seg(t, sumT, sumT + .5)) * (1 - sm(seg(t, cB - .3, cB)));
+  DM.chipEls.forEach((c, i) => { const st = cA + .2 + i * .5; item(c, t, st, cB, { x: (i % 3) * 500, y: Math.floor(i / 3) * 290, tl: true, s0: .9, dy: 30, blur: 8, fi: .5, fo: .1 }); c.style.transform = `translate(${(i % 3) * 500}px,${Math.floor(i / 3) * 290}px) scale(${.92 + .08 * eo(seg(t, st, st + .5))})`; spark(i, CHIPS[i][1], seg(t, st + .1, st + .65)); document.getElementById('ct' + i).style.opacity = sm(seg(t, st + .6, st + .85)); });
+  const sumT = cA + .2 + 5 * .5; DM.chipSum.style.opacity = sm(seg(t, sumT, sumT + .5)) * (1 - sm(seg(t, cB - .3, cB)));
   DM.chips.style.visibility = t > cA - .1 && t < cB + .1 ? 'visible' : 'hidden';
   document.getElementById('csN').textContent = '0 / 1,800';
 }
@@ -323,15 +323,15 @@ function sceneDemo(t) {
 const AR = {};
 AR.root = mk('div', 'abs', 'width:1920px;height:1080px');
 const NODES = [
-  ['phone', 'Phone', 'sensor head (prototype)', '', 150, 590, '#8f97a4'],
-  ['imud', 'imud', 'sensor link', 'PRIO 50', 520, 590, '#22d3ee'],
-  ['crashd', 'crashd', 'crash detector', 'PRIO 60 · OWN CPU CORE', 960, 590, '#ff6a13'],
-  ['sosd', 'sosd', 'countdown, alert, black box', 'PRIO 55', 1400, 590, '#22d3ee'],
-  ['phone2', 'Phone', 'sends the SMS (modem)', '', 1760, 590, '#8f97a4'],
-  ['watchd', 'watchd', 'supervisor, restarts anything that dies', 'PRIO 62', 960, 270, '#34d399']];
+  ['phone', 'Phone', 'sensor head (prototype)', '', 170, 600, '#8f97a4'],
+  ['imud', 'imud', 'sensor link', 'PRIO 50', 510, 600, '#22d3ee'],
+  ['crashd', 'crashd', 'crash detector', 'PRIO 60 · OWN CPU CORE', 960, 600, '#ff6a13'],
+  ['sosd', 'sosd', 'countdown, alert, black box', 'PRIO 55', 1410, 600, '#22d3ee'],
+  ['phone2', 'Phone', 'sends the SMS (modem)', '', 1750, 600, '#8f97a4'],
+  ['watchd', 'watchd', 'supervisor, restarts anything that dies', 'PRIO 62', 960, 280, '#34d399']];
 AR.n = {};
 NODES.forEach(n => {
-  const w = n[0] === 'crashd' ? 330 : 300;
+  const w = n[0] === 'crashd' ? 330 : 260;
   AR.n[n[0]] = mk('div', 'card', `position:absolute;left:0;top:0;width:${w}px;height:200px;text-align:center;border-color:${n[6]}55`, `<div class="lg" style="font-size:60px;margin-top:20px;color:${n[6]};font-family:'Cascadia Mono',Consolas,monospace;font-weight:700;text-transform:none;letter-spacing:0">${n[1]}</div><div class="sm" style="margin-top:6px;letter-spacing:1.5px;font-size:26px">${n[2]}</div><div class="mono" style="margin-top:12px;color:${n[6]}">${n[3]}</div>`, AR.root);
 });
 AR.mem = mk('div', 'card', 'width:1500px;height:150px;text-align:center;border-color:#ff6a1355', `<div class="mono" style="margin-top:18px;color:#ff9a3c;font-size:26px">/ridersos · shared memory</div><div style="display:flex;justify-content:center;gap:26px;margin-top:20px"><span class="tag" style="font-size:24px">Sample ring</span><span class="tag" id="ckA" style="font-size:24px">Checkpoint A</span><span class="tag" id="ckB" style="font-size:24px">Checkpoint B</span><span class="tag" style="font-size:24px">Incident mailbox</span></div>`, AR.root);
@@ -341,27 +341,27 @@ AR.bus = mk('div', 'abs', 'height:3px;background:repeating-linear-gradient(90deg
 AR.bus = mk('div', 'abs', 'height:3px;background:repeating-linear-gradient(90deg,#34d39988 0 10px,transparent 10px 20px)', '', AR.root);
 AR.sup = [0, 1, 2].map(() => mk('div', 'abs', 'width:3px;height:120px;background:repeating-linear-gradient(180deg,#34d39988 0 10px,transparent 10px 20px)', '', AR.root));
 function sceneArch(t) {
-  const a = S('n11') - .9, b = S('n12') - .8, u = t - S('n11');
+  const a = S('n11') - .9, b = S('n12') - .5, u = (t - S('n11')) / .6;
   item(AR.root, t, a, b, { x: 0, y: 0, tl: true, s0: 1, blur: 0, fi: .5, fo: .5 });
   const when = { phone: .5, imud: 1.1, crashd: 1.9, sosd: 2.9, phone2: 3.6, watchd: 4.2 };
-  Object.keys(AR.n).forEach(k => { const n = NODES.find(x => x[0] === k); item(AR.n[k], t, S('n11') + when[k], b, { x: n[4], y: n[5], s0: .85, blur: 10, fi: .6, fo: .4 }); });
+  Object.keys(AR.n).forEach(k => { const n = NODES.find(x => x[0] === k); item(AR.n[k], t, S('n11') + .6*when[k], b, { x: n[4], y: n[5], s0: .85, blur: 10, fi: .6, fo: .4 }); });
   // links and pulses
-  const X = { phone: 150, imud: 520, crashd: 960, sosd: 1400, phone2: 1760 }, pairs = [['phone', 'imud'], ['imud', 'crashd'], ['crashd', 'sosd'], ['sosd', 'phone2']];
+  const X = { phone: 170, imud: 510, crashd: 960, sosd: 1410, phone2: 1750 }, pairs = [['phone', 'imud'], ['imud', 'crashd'], ['crashd', 'sosd'], ['sosd', 'phone2']];
   pairs.forEach((p, i) => {
-    const l = AR.lines[i], x1 = X[p[0]] + 155, x2 = X[p[1]] - 155, on = sm(seg(t, S('n11') + when[p[1]] + .2, S('n11') + when[p[1]] + .8));
+    const l = AR.lines[i], x1 = X[p[0]] + (p[0]==='crashd'?165:130), x2 = X[p[1]] - (p[1]==='crashd'?165:130), on = sm(seg(t, S('n11') + .6*when[p[1]] + .2, S('n11') + .6*when[p[1]] + .8));
     l.style.left = x1 + 'px'; l.style.top = '588px'; l.style.width = Math.max(0, x2 - x1) * on + 'px'; l.style.opacity = on * clamp(1 - (t - (b - .5)) / .5);
   });
   const dotPhase = Math.max(0, u - 4.6);
   AR.dots.forEach((d, i) => {
-    const p = pairs[i % 4], k = ((dotPhase * .7 + Math.floor(i / 4) / 3) % 1 + 1) % 1, x1 = X[p[0]] + 155, x2 = X[p[1]] - 155;
+    const p = pairs[i % 4], k = ((dotPhase * .7 + Math.floor(i / 4) / 3) % 1 + 1) % 1, x1 = X[p[0]] + (p[0]==='crashd'?165:130), x2 = X[p[1]] - (p[1]==='crashd'?165:130);
     d.style.transform = `translate(${lerp(x1, x2, k)}px,${582}px)`; d.style.opacity = u > 4.6 ? Math.sin(k * 3.14) * clamp(1 - (t - (b - .5)) / .5) : 0;
   });
-  AR.sup.forEach((s, i) => { const xs = [520, 960, 1400][i], on = sm(seg(t, S('n11') + 4.9 + i * .2, S('n11') + 5.5 + i * .2)); s.style.left = (xs + (960 - xs) * .0) + 'px'; s.style.top = '372px'; s.style.opacity = on * .8 * clamp(1 - (t - (b - .5)) / .5); s.style.transform = `translateX(${xs - 960 > 0 ? 0 : 0}px)`; });
-  AR.bus.style.left = '520px'; AR.bus.style.top = '371px'; AR.bus.style.width = (880 * sm(seg(t, S('n11') + 4.8, S('n11') + 5.6))) + 'px'; AR.bus.style.opacity = clamp(1 - (t - (b - .5)) / .5);
-  AR.bus.style.left = '520px'; AR.bus.style.top = '371px'; AR.bus.style.width = (880 * sm(seg(t, S('n11') + 4.8, S('n11') + 5.6))) + 'px'; AR.bus.style.opacity = clamp(1 - (t - (b - .5)) / .5);
-  item(AR.mem, t, S('n11') + 5.0, b, { x: 210, y: 830, tl: true, s0: .95, blur: 8, dy: 30, fo: .4 });
+  AR.sup.forEach((s, i) => { const xs = [510, 960, 1410][i], on = sm(seg(t, S('n11') + .6*4.9 + i * .2, S('n11') + .6*5.5 + i * .2)); s.style.left = (xs + (960 - xs) * .0) + 'px'; s.style.top = '372px'; s.style.opacity = on * .8 * clamp(1 - (t - (b - .5)) / .5); s.style.transform = `translateX(${xs - 960 > 0 ? 0 : 0}px)`; });
+  AR.bus.style.left = '510px'; AR.bus.style.top = '371px'; AR.bus.style.width = (900 * sm(seg(t, S('n11') + .6*4.8, S('n11') + .6*5.6))) + 'px'; AR.bus.style.opacity = clamp(1 - (t - (b - .5)) / .5);
+  AR.bus.style.left = '510px'; AR.bus.style.top = '371px'; AR.bus.style.width = (900 * sm(seg(t, S('n11') + .6*4.8, S('n11') + .6*5.6))) + 'px'; AR.bus.style.opacity = clamp(1 - (t - (b - .5)) / .5);
+  item(AR.mem, t, S('n11') + .6*5.0, b, { x: 210, y: 850, tl: true, s0: .95, blur: 8, dy: 30, fo: .4 });
   // the detector gets a core to itself
-  const hl = sm(seg(t, S('n11') + 5.7, S('n11') + 6.3));
+  const hl = sm(seg(t, S('n11') + .6*5.7, S('n11') + .6*6.3));
   AR.n.crashd.style.boxShadow = `0 36px 90px rgba(0,0,0,.6),0 0 ${90 * hl}px rgba(255,106,19,${.5 * hl})`; AR.n.crashd.style.borderColor = `rgba(255,106,19,${.35 + .65 * hl})`;
 }
 
@@ -371,13 +371,24 @@ PH.svg = mk('svg', '', 'position:absolute;left:0;top:0'); PH.svg.setAttribute('w
 sv('line', { x1: 80, y1: 840, x2: 1200, y2: 840, stroke: '#3a404c', 'stroke-width': 4 }, PH.svg);
 PH.refLine = sv('line', { x1: 640, y1: 840, x2: 640, y2: 300, stroke: '#4b5362', 'stroke-width': 3, 'stroke-dasharray': '10 14' }, PH.svg);
 PH.bike = sv('g', {}, PH.svg);
-const bk = (tag, a) => sv(tag, Object.assign({ fill: 'none', stroke: '#d3d9e0', 'stroke-width': 3.2, 'stroke-linecap': 'round', 'stroke-linejoin': 'round' }, a), PH.bike);
-bk('circle', { cx: -55, cy: -30, r: 30 }); bk('circle', { cx: 55, cy: -30, r: 30 }); bk('path', { d: 'M-55 -30 L-20 -72 H28 L55 -30 M-20 -72 L-6 -30 H-55 M28 -72 L22 -94 H42 M28 -72 L50 -34' });
-bk('path', { d: 'M-34 -78 H4', stroke: '#ff6a13', 'stroke-width': 6 }); bk('ellipse', { cx: 14, cy: -84, rx: 20, ry: 9, fill: '#ff6a13', stroke: 'none' });
-bk('path', { d: 'M-14 -80 L6 -132', stroke: '#c9e600', 'stroke-width': 13 }); bk('circle', { cx: 10, cy: -146, r: 13, fill: '#f4f6f8', stroke: 'none' }); bk('path', { d: 'M6 -124 L30 -98', stroke: '#c9e600', 'stroke-width': 7 });
+const bk = (tag, a) => sv(tag, Object.assign({ fill: 'none', stroke: 'none' }, a), PH.bike);
+// rear view of rider and bike, origin = tyre contact point
+bk('rect', { x: -9, y: -66, width: 18, height: 66, rx: 8, fill: '#161a21', stroke: '#4a5160', 'stroke-width': 1.5 });
+bk('path', { d: 'M-8 -2 H8 M-8 -14 H8 M-8 -26 H8 M-8 -38 H8 M-8 -50 H8', stroke: '#2c323c', 'stroke-width': 1.5 });
+bk('path', { d: 'M-17 -64 Q0 -80 17 -64 L13 -50 H-13 Z', fill: '#ff6a13' });
+bk('rect', { x: -22, y: -88, width: 44, height: 28, rx: 12, fill: '#242a33', stroke: '#444c5b', 'stroke-width': 1.5 });
+bk('path', { d: 'M-20 -80 L-37 -52 L-37 -40', stroke: '#2b303a', 'stroke-width': 14, 'stroke-linecap': 'round', 'stroke-linejoin': 'round' });
+bk('path', { d: 'M20 -80 L37 -52 L37 -40', stroke: '#2b303a', 'stroke-width': 14, 'stroke-linecap': 'round', 'stroke-linejoin': 'round' });
+bk('path', { d: 'M-24 -84 L-30 -122 Q0 -134 30 -122 L24 -84 Z', fill: '#c9e600' });
+bk('path', { d: 'M-26 -102 H26', stroke: '#e8ffe0', 'stroke-width': 3 });
+bk('path', { d: 'M-29 -118 L-62 -100', stroke: '#b4cc00', 'stroke-width': 11, 'stroke-linecap': 'round' });
+bk('path', { d: 'M29 -118 L62 -100', stroke: '#b4cc00', 'stroke-width': 11, 'stroke-linecap': 'round' });
+bk('path', { d: 'M-76 -96 H76', stroke: '#9aa4b2', 'stroke-width': 5, 'stroke-linecap': 'round' });
+bk('circle', { cx: -78, cy: -100, r: 7, fill: '#2b303a', stroke: '#9aa4b2', 'stroke-width': 2 }); bk('circle', { cx: 78, cy: -100, r: 7, fill: '#2b303a', stroke: '#9aa4b2', 'stroke-width': 2 });
+bk('circle', { cx: 0, cy: -142, r: 18, fill: '#f4f6f8' }); bk('path', { d: 'M-6 -158 Q0 -160 6 -158 V-130 H-6Z', fill: '#ff6a13' });
 PH.fArrow = sv('line', { stroke: '#22d3ee', 'stroke-width': 8, 'stroke-linecap': 'round', 'marker-end': 'url(#ah)' }, PH.svg);
 const defs = sv('defs', {}, PH.svg); const mkr = sv('marker', { id: 'ah', markerWidth: 8, markerHeight: 8, refX: 5, refY: 4, orient: 'auto' }, defs); sv('path', { d: 'M0 0 L8 4 L0 8Z', fill: '#22d3ee' }, mkr);
-PH.fTxt = mk('div', 'md cy', 'white-space:nowrap');
+PH.fTxt = mk('div', 'md cy abs', 'white-space:nowrap');
 PH.gauge = mk('div', 'abs', 'width:520px;height:420px');
 PH.gSvg = mk('svg', '', 'position:absolute;left:0;top:0', '', PH.gauge); PH.gSvg.setAttribute('width', 520); PH.gSvg.setAttribute('height', 300);
 const gp = (al, r) => { const a = Math.PI - al / 90 * Math.PI; return [260 + r * Math.cos(a), 270 - r * Math.sin(a)]; };
@@ -387,16 +398,16 @@ PH.needle = sv('line', { x1: 260, y1: 270, x2: 260, y2: 70, stroke: '#fff', 'str
 PH.gNum = mk('div', '', 'position:absolute;left:0;top:285px;width:520px;text-align:center', `<div class="lg" id="phNum" style="font-size:110px">0°</div><div class="sm" style="margin-top:2px">Tilt vs riding reference</div>`, PH.gauge);
 PH.cap = mk('div', 'abs', 'white-space:nowrap;text-align:center', '<div class="md" id="phCap"></div>');
 function scenePhys(t) {
-  const a = S('n12') - .8, b = S('n13') - .8, u = t - S('n12');
+  const a = S('n12') - .8, b = S('n13') - .5, u = (t - S('n12')) / .85;
   const op = sm(seg(t, a, a + .6)) * (1 - sm(seg(t, b - .5, b)));
   PH.svg.style.opacity = op; PH.svg.style.visibility = op < .004 ? 'hidden' : 'visible';
   const lean = 50 * eio(seg(u, 1.6, 4.8)) * (1 - 0);                 // leaning into the turn
   const fall = eio(seg(u, 6.6, 8.2));                                // then going down
   const th = lean + 40 * fall;                                       // bike axis angle, degrees (left)
   const phi = lean * (1 - fall) + 0 * fall;                          // direction of the measured force
-  const cx = 640, cy = 840, sc = 2.6;
+  const cx = 640, cy = 840, sc = 2.5;
   PH.bike.setAttribute('transform', `translate(${cx + 0} ${cy}) rotate(${-th}) scale(${sc})`);
-  const bx = cx - Math.sin(th * Math.PI / 180) * 60 * sc, by = cy - Math.cos(th * Math.PI / 180) * 60 * sc;
+  const bx = cx - Math.sin(th * Math.PI / 180) * 80 * sc, by = cy - Math.cos(th * Math.PI / 180) * 80 * sc;
   const fx = bx - Math.sin(phi * Math.PI / 180) * 230, fy = by - Math.cos(phi * Math.PI / 180) * 230;
   PH.fArrow.setAttribute('x1', bx); PH.fArrow.setAttribute('y1', by); PH.fArrow.setAttribute('x2', fx); PH.fArrow.setAttribute('y2', fy);
   PH.fArrow.setAttribute('stroke-opacity', sm(seg(u, 1.0, 1.6)));
@@ -437,7 +448,7 @@ function tr(k, spike, drop) {
 const TRA = tr('a', 330, false), TRB = tr('b', 330, true);
 const path = (pts, k) => 'M' + pts.slice(0, Math.max(2, Math.floor(pts.length * k))).map(p => p[0] + ' ' + p[1].toFixed(1)).join(' L');
 function sceneTO(t) {
-  const a = S('n13') - .8, b = S('n14') - .8, u = t - S('n13');
+  const a = S('n13') - .8, b = S('n14') - .5, u = (t - S('n13')) / .75;
   item(TO.root, t, a, b, { x: 0, y: 0, tl: true, s0: 1, blur: 0, fi: .5, fo: .5 });
   const k = seg(u, .5, 3.4);
   PA.gp.setAttribute('d', path(TRA.g, k)); PA.tp.setAttribute('d', path(TRA.tl, k)); PB.gp.setAttribute('d', path(TRB.g, k)); PB.tp.setAttribute('d', path(TRB.tl, k));
@@ -462,7 +473,7 @@ RE.dots = mk('div', '', 'position:absolute;left:0;width:1920px;text-align:center
 RE.dotEl = [0, 1, 2, 3, 4].map(i => mk('span', 'tag', 'margin:0 14px;font-size:46px;padding:12px 28px', `Test ${i + 1}`, RE.dots));
 RE.note = mk('div', 'mono', 'position:absolute;left:0;width:1920px;text-align:center;top:960px', 'host/wsl/killtest.py · measured on the QNX unit · 5 of 5 crashes still reported', RE.root);
 function sceneRes(t) {
-  const a = S('n14') - .8, b = S('n15') - .8, u = t - S('n14');
+  const a = S('n14') - .8, b = S('n15') - .5, u = (t - S('n14')) / .95;
   item(RE.root, t, a, b, { x: 0, y: 0, tl: true, s0: 1, blur: 0, fi: .5, fo: .5 });
   const killT = 2.4, died = u > killT;
   const sh = died && u < killT + .4 ? (rng(Math.floor(t * 60))() - .5) * 18 : 0;
@@ -491,7 +502,7 @@ RS_.a = big(150, 'rA', 'simulated crashes detected', '#34d399'); RS_.b = big(101
 RS_.sub = mk('div', 'mono', 'position:absolute;left:0;width:1920px;text-align:center;top:735px;font-size:26px', 'Crash Lab · 4,000 randomised runs · the same detector code as the unit', RS_.root);
 RS_.stamp = mk('div', 'lg', 'position:absolute;left:0;width:1920px;text-align:center;top:810px;color:#fbbf24;border:5px solid #fbbf24;display:inline-block;width:auto;padding:6px 40px;font-size:72px', 'Simulated · not real crashes', RS_.root);
 function sceneRes2(t) {
-  const a = S('n15') - .8, b = S('n16') - .8, u = t - S('n15');
+  const a = S('n15') - .8, b = S('n16') - .5, u = t - S('n15');
   item(RS_.root, t, a, b, { x: 0, y: 0, tl: true, s0: 1, blur: 0, fi: .5, fo: .5 });
   document.getElementById('rA').textContent = fmt(1600 * eo(seg(u, .4, 3.6))) + ' / 1,600';
   document.getElementById('rB').textContent = fmt(0) + ' / 1,800';
@@ -509,7 +520,7 @@ CL.b = col2(1010, 'Next', '#34d399', ['Real rides to measure false alarms', 'A d
 CL.logo = mk('div', 'abs', 'width:150px;height:150px;filter:drop-shadow(0 0 40px rgba(239,59,45,.6))', SHIELD);
 CL.name = mk('div', 'abs', 'white-space:nowrap', `<div class="xl" style="font-size:190px;letter-spacing:8px">RIDER<span class="or">SOS</span></div>`);
 CL.tag = mk('div', 'abs', 'white-space:nowrap;text-align:center', `<div class="md" style="font-size:62px;letter-spacing:6px;color:#e6eaf0">Help, when the rider can't call.</div>`);
-CL.url = mk('div', 'abs', 'white-space:nowrap;text-align:center', `<div class="mono" style="font-size:30px;color:#c8ced8">github.com/Jyotirmoy-006/RiderSOS &nbsp;·&nbsp; ridersos.vercel.app</div><div class="mono" style="font-size:19px;margin-top:20px;color:#5d6572">3D models: vinish.dev (CC BY 4.0) · Sky and textures: Poly Haven (CC0) · three.js (MIT) · Narration: synthesized voice · The website demo is a replay of a session recorded from the QNX unit</div>`);
+CL.url = mk('div', 'abs', 'width:1560px;text-align:center;white-space:normal', `<div class="mono" style="font-size:30px;color:#c8ced8">github.com/Jyotirmoy-006/RiderSOS &nbsp;·&nbsp; ridersos.vercel.app</div><div class="mono" style="font-size:19px;margin-top:20px;color:#5d6572">3D models: vinish.dev (CC BY 4.0) · Sky and textures: Poly Haven (CC0) · three.js (MIT) · Narration: synthesized voice · The website demo is a replay of a session recorded from the QNX unit</div>`);
 function sceneClose(t) {
   const a = S('n16') - .8, mid = S('n17') - .9;
   item(CL.a, t, a, mid, { x: 150, y: 260, tl: true, blur: 10, dx: -40, fo: .6 }); item(CL.b, t, a + .5, mid, { x: 1010, y: 260, tl: true, blur: 10, dx: 40, fo: .6 });
@@ -556,3 +567,4 @@ render(0, 0);
 window.__ready = true;
 })();
 </script></body></html>
+

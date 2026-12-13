@@ -13,30 +13,30 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 B = os.path.join(HERE, "build"); V = os.path.join(B, "voice")
 os.makedirs(V, exist_ok=True)
 VOICES = ["en-US-AvaMultilingualNeural", "en-US-EmmaMultilingualNeural", "en-US-AriaNeural"]
-RATE = "-6%"
-INTRO, END_HOLD = 3.2, 5.0
+RATE = "+4%"
+INTRO, END_HOLD = 2.2, 4.0
 
 # (id, silence before the line in seconds, text as it is spoken)
 LINES = [
-    ("n1", 0, "Every year, more than three hundred thousand people riding two-wheelers die on the world's roads."),
-    ("n2", 0.55, "In India alone, about seventy-five thousand, in twenty twenty-two."),
-    ("n3", 2.2, "A car can call for help by itself. Most motorcycles can't."),
-    ("n4", 0.7, "India's Law Commission says at least half of road deaths could be avoided, with care in the first hour."),
-    ("n5", 3.2, "This is Rider S O S. A crash-call unit for two-wheelers, running on Q N X."),
-    ("n6", 0.5, "It detects the crash, gives the rider a few seconds to cancel, and then sends their location and medical details to their contacts."),
-    ("n7", 2.6, "Here it is, running on the Q N X unit. Through the turns, the unit stays calm."),
-    ("n8", 4.4, "Potholes. Hard braking. A dropped phone. Nothing."),
-    ("n9", 3.0, "Now, a slide-out. The bike goes down, and the countdown starts."),
-    ("n10", None, "No answer, so the unit asks the rider's phone to send the message."),
-    ("n11", 3.6, "Under the hood, four Q N X processes, each with its own priority. The detector gets a CPU core to itself."),
-    ("n12", 3.8, "It uses physics. In a turn, the force stays along the bike's own axis, so even a deep lean reads as upright. A bike on the road reads ninety degrees."),
-    ("n13", 2.6, "A crash needs a trigger, and an outcome. A pothole never gives you both."),
-    ("n14", 3.0, "Kill the detector in the middle of a crash, and the new one resumes from a checkpoint, and still raises the alarm. Five tests, five out of five."),
-    ("n15", 3.0, "In simulation, sixteen hundred of sixteen hundred crashes were caught, with no false alarms in eighteen hundred normal rides. Simulated, not real crashes."),
-    ("n16", 2.8, "It's a prototype. Next come real rides, and a dedicated unit on the bike."),
-    ("n17", 2.4, "Rider S O S. Help, when the rider can't call."),
+    ("n1", 0, "Every year, three hundred thousand two-wheeler riders die on the road."),
+    ("n2", 0.3, "Seventy-five thousand of them in India."),
+    ("n3", 0.8, "A modern car calls for help on its own. Most motorcycles? Nothing."),
+    ("n4", 0.4, "And the first hour matters. Half of these deaths could be avoided, if help arrives in time."),
+    ("n5", 0.9, "So I built RiderSOS. A crash-call unit for bikes, running on Q N X."),
+    ("n6", 0.3, "It spots the crash, and gives you a few seconds to say you're okay. If you don't, it texts your people your location, and your blood group."),
+    ("n7", 0.9, "Here's the unit, riding. Leans, turns. Nothing happens."),
+    ("n8", 1.0, "Potholes, hard braking, a dropped phone. Still nothing."),
+    ("n9", 0.9, "Now, a slide-out. The bike goes down, and the countdown starts."),
+    ("n10", None, "Nobody taps, I'm okay. So the phone sends the alert."),
+    ("n11", 1.5, "Under the hood, four Q N X processes, each with its own priority. The detector gets a whole CPU core to itself."),
+    ("n12", 0.5, "The trick is physics. In a lean, the force runs along the bike, so even fifty degrees reads as upright. A bike lying on the road doesn't."),
+    ("n13", 0.5, "A crash needs a hard hit, and a bike that stays down. A pothole only has the hit."),
+    ("n14", 0.5, "Now I kill the detector, mid-crash. The supervisor restarts it, it resumes from its checkpoint, and the alarm still goes out. Five tests, five for five."),
+    ("n15", 0.5, "In simulation, sixteen hundred crashes caught, and zero false alarms in eighteen hundred normal rides. Simulated, not real crashes."),
+    ("n16", 0.5, "It's a prototype. Next up, real rides, and a dedicated unit on the bike."),
+    ("n17", 0.7, "RiderSOS. Help, when the rider can't call."),
 ]
-
+R1, R2 = 14.0, 12.0          # replay speed of the two demo segments (frames per second of film)
 VOICE_FILTER = ("highpass=f=85,lowpass=f=13000,equalizer=f=220:t=q:w=1:g=1.5,equalizer=f=3200:t=q:w=1.3:g=1.8,"
                 "acompressor=threshold=-21dB:ratio=2.6:attack=10:release=140:makeup=3,aresample=48000,aformat=channel_layouts=mono")
 
@@ -161,26 +161,23 @@ async def main():
     t = INTRO; lines = []
     for lid, gap, text in LINES:
         if lid == "n10":
-            # the countdown plays in silence: the message line starts as the countdown ends
-            crash_t = lines[-1]["start"] - 0.4 - 1.0 + 3.6 + 0.3          # filled below, see demo mapping
-            gap = 99
-        g = gap if gap is not None else 0
-        if lid == "n10":
             t9 = lines[-1]["start"]
-            g = max(2.0, (t9 - 1.0 + 14.4) - t)                           # demo frame 274 = 27.4 s, 3.5 s left on the countdown
+            g = max(0.8, (t9 - 1.0 + (274 - 130) / R2) - t)               # demo frame 274: 3.5 s left on the countdown
+        else:
+            g = gap
         s = t + g
         lines.append({"id": lid, "text": text, "start": round(s, 3), "end": round(s + dur[lid], 3)})
         t = s + dur[lid]
     total = t + END_HOLD
     L = {l["id"]: l for l in lines}
     T9 = L["n9"]["start"]
-    demo = {"seg1": {"t0": round(L["n7"]["start"] - 0.8, 3), "f0": 40, "t1": round(L["n7"]["start"] + 9.9, 3)},
-            "seg2": {"t0": round(T9 - 1.0, 3), "f0": 130, "t1": round(L["n10"]["end"] + 3.2, 3)}}
+    demo = {"seg1": {"t0": round(L["n7"]["start"] - 0.8, 3), "f0": 40, "t1": round(L["n7"]["end"] + 1.3, 3), "r": R1},
+            "seg2": {"t0": round(T9 - 1.0, 3), "f0": 130, "t1": round(L["n10"]["end"] + 1.3, 3), "r": R2}}
     sec2 = demo["seg2"]
-    at = lambda frame: round(sec2["t0"] + (frame - sec2["f0"]) / 10.0, 3)
+    at = lambda frame: round(sec2["t0"] + (frame - sec2["f0"]) / R2, 3)
     key = {"crash": at(165), "countdown": at(210), "dispatch": at(310), "total": round(total, 3),
            "whoosh": [round(L["n5"]["start"] - 0.5, 2), round(L["n7"]["start"] - 1.2, 2), round(demo["seg1"]["t1"], 2),
-                      round(T9 - 1.6, 2), round(L["n10"]["end"] + 3.2, 2), round(L["n11"]["start"] - 0.9, 2),
+                      round(T9 - 1.6, 2), round(L["n10"]["end"] + 1.3, 2), round(L["n11"]["start"] - 0.9, 2),
                       round(L["n12"]["start"] - 0.7, 2), round(L["n13"]["start"] - 0.7, 2), round(L["n14"]["start"] - 0.7, 2),
                       round(L["n15"]["start"] - 0.7, 2), round(L["n16"]["start"] - 0.7, 2)]}
     json.dump({"lines": lines, "demo": demo, "key": key}, open(os.path.join(HERE, "timeline.json"), "w"), indent=1)
@@ -244,3 +241,6 @@ async def main():
     print("audio.wav written")
 
 asyncio.run(main())
+
+
+

@@ -2,136 +2,138 @@
  "lines": [
   {
    "id": "n1",
-   "text": "Every year, more than three hundred thousand people riding two-wheelers die on the world's roads.",
-   "start": 3.2,
-   "end": 9.042
+   "text": "Every year, three hundred thousand two-wheeler riders die on the road.",
+   "start": 2.2,
+   "end": 5.931
   },
   {
    "id": "n2",
-   "text": "In India alone, about seventy-five thousand, in twenty twenty-two.",
-   "start": 9.592,
-   "end": 14.204
+   "text": "Seventy-five thousand of them in India.",
+   "start": 6.231,
+   "end": 8.361
   },
   {
    "id": "n3",
-   "text": "A car can call for help by itself. Most motorcycles can't.",
-   "start": 16.404,
-   "end": 20.763
+   "text": "A modern car calls for help on its own. Most motorcycles? Nothing.",
+   "start": 9.161,
+   "end": 13.674
   },
   {
    "id": "n4",
-   "text": "India's Law Commission says at least half of road deaths could be avoided, with care in the first hour.",
-   "start": 21.463,
-   "end": 27.307
+   "text": "And the first hour matters. Half of these deaths could be avoided, if help arrives in time.",
+   "start": 14.074,
+   "end": 19.631
   },
   {
    "id": "n5",
-   "text": "This is Rider S O S. A crash-call unit for two-wheelers, running on Q N X.",
-   "start": 30.507,
-   "end": 37.503
+   "text": "So I built RiderSOS. A crash-call unit for bikes, running on Q N X.",
+   "start": 20.531,
+   "end": 26.335
   },
   {
    "id": "n6",
-   "text": "It detects the crash, gives the rider a few seconds to cancel, and then sends their location and medical details to their contacts.",
-   "start": 38.003,
-   "end": 46.061
+   "text": "It spots the crash, and gives you a few seconds to say you're okay. If you don't, it texts your people your location, and your blood group.",
+   "start": 26.635,
+   "end": 33.9
   },
   {
    "id": "n7",
-   "text": "Here it is, running on the Q N X unit. Through the turns, the unit stays calm.",
-   "start": 48.661,
-   "end": 54.657
+   "text": "Here's the unit, riding. Leans, turns. Nothing happens.",
+   "start": 34.8,
+   "end": 39.178
   },
   {
    "id": "n8",
-   "text": "Potholes. Hard braking. A dropped phone. Nothing.",
-   "start": 59.057,
-   "end": 63.796
+   "text": "Potholes, hard braking, a dropped phone. Still nothing.",
+   "start": 40.178,
+   "end": 43.893
   },
   {
    "id": "n9",
    "text": "Now, a slide-out. The bike goes down, and the countdown starts.",
-   "start": 66.796,
-   "end": 71.401
+   "start": 44.793,
+   "end": 49.227
   },
   {
    "id": "n10",
-   "text": "No answer, so the unit asks the rider's phone to send the message.",
-   "start": 80.196,
-   "end": 84.528
+   "text": "Nobody taps, I'm okay. So the phone sends the alert.",
+   "start": 55.793,
+   "end": 58.848
   },
   {
    "id": "n11",
-   "text": "Under the hood, four Q N X processes, each with its own priority. The detector gets a CPU core to itself.",
-   "start": 88.128,
-   "end": 95.805
+   "text": "Under the hood, four Q N X processes, each with its own priority. The detector gets a whole CPU core to itself.",
+   "start": 60.348,
+   "end": 68.084
   },
   {
    "id": "n12",
-   "text": "It uses physics. In a turn, the force stays along the bike's own axis, so even a deep lean reads as upright. A bike on the road reads ninety degrees.",
-   "start": 99.605,
-   "end": 110.908
+   "text": "The trick is physics. In a lean, the force runs along the bike, so even fifty degrees reads as upright. A bike lying on the road doesn't.",
+   "start": 68.584,
+   "end": 77.534
   },
   {
    "id": "n13",
-   "text": "A crash needs a trigger, and an outcome. A pothole never gives you both.",
-   "start": 113.508,
-   "end": 119.238
+   "text": "A crash needs a hard hit, and a bike that stays down. A pothole only has the hit.",
+   "start": 78.034,
+   "end": 83.348
   },
   {
    "id": "n14",
-   "text": "Kill the detector in the middle of a crash, and the new one resumes from a checkpoint, and still raises the alarm. Five tests, five out of five.",
-   "start": 122.238,
-   "end": 131.471
+   "text": "Now I kill the detector, mid-crash. The supervisor restarts it, it resumes from its checkpoint, and the alarm still goes out. Five tests, five for five.",
+   "start": 83.848,
+   "end": 94.046
   },
   {
    "id": "n15",
-   "text": "In simulation, sixteen hundred of sixteen hundred crashes were caught, with no false alarms in eighteen hundred normal rides. Simulated, not real crashes.",
-   "start": 134.471,
-   "end": 145.362
+   "text": "In simulation, sixteen hundred crashes caught, and zero false alarms in eighteen hundred normal rides. Simulated, not real crashes.",
+   "start": 94.546,
+   "end": 103.207
   },
   {
    "id": "n16",
-   "text": "It's a prototype. Next come real rides, and a dedicated unit on the bike.",
-   "start": 148.162,
-   "end": 153.009
+   "text": "It's a prototype. Next up, real rides, and a dedicated unit on the bike.",
+   "start": 103.707,
+   "end": 108.571
   },
   {
    "id": "n17",
-   "text": "Rider S O S. Help, when the rider can't call.",
-   "start": 155.409,
-   "end": 159.616
+   "text": "RiderSOS. Help, when the rider can't call.",
+   "start": 109.271,
+   "end": 112.641
   }
  ],
  "demo": {
   "seg1": {
-   "t0": 47.861,
+   "t0": 34.0,
    "f0": 40,
-   "t1": 58.561
+   "t1": 40.478,
+   "r": 14.0
   },
   "seg2": {
-   "t0": 65.796,
+   "t0": 43.793,
    "f0": 130,
-   "t1": 87.728
+   "t1": 60.148,
+   "r": 12.0
   }
  },
  "key": {
-  "crash": 69.296,
-  "countdown": 73.796,
-  "dispatch": 83.796,
-  "total": 164.616,
+  "crash": 46.71,
+  "countdown": 50.46,
+  "dispatch": 58.793,
+  "total": 116.641,
   "whoosh": [
-   30.01,
-   47.46,
-   58.56,
-   65.2,
-   87.73,
-   87.23,
-   98.91,
-   112.81,
-   121.54,
-   133.77,
-   147.46
+   20.03,
+   33.6,
+   40.48,
+   43.19,
+   60.15,
+   59.45,
+   67.88,
+   77.33,
+   83.15,
+   93.85,
+   103.01
   ]
  }
 }
